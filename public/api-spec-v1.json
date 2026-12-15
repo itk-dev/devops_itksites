@@ -685,11 +685,13 @@
                 "properties": {
                     "type": {
                         "enum": [
+                            "composer",
                             "dir",
                             "docker",
                             "drupal",
                             "git",
                             "nginx",
+                            "php",
                             "symfony"
                         ]
                     },

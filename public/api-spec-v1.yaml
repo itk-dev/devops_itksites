@@ -480,11 +480,13 @@ components:
       properties:
         type:
           enum:
+            - composer
             - dir
             - docker
             - drupal
             - git
             - nginx
+            - php
             - symfony
         rootDir:
           description: 'Absolute path to the root directory of the detected installation on the server'

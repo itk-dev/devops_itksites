@@ -58,7 +58,7 @@ class DetectionResult extends AbstractBaseEntity implements \Stringable
     #[ApiProperty(
         description: 'The type of detection result, determines which handler processes the data',
         example: DetectionType::NGINX,
-        schema: ['enum' => [DetectionType::DIRECTORY, DetectionType::DOCKER, DetectionType::DRUPAL, DetectionType::GIT, DetectionType::NGINX, DetectionType::SYMFONY]],
+        schema: ['enum' => [DetectionType::COMPOSER, DetectionType::DIRECTORY, DetectionType::DOCKER, DetectionType::DRUPAL, DetectionType::GIT, DetectionType::NGINX, DetectionType::PHP, DetectionType::SYMFONY]],
     )]
     private string $type = '';
 
@@ -115,6 +115,12 @@ class DetectionResult extends AbstractBaseEntity implements \Stringable
      */
     #[ORM\Column(type: Types::JSON)]
     private array $processingErrors = [];
+
+    /**
+     * When a handler last processed the result. Null when no handler supports its type and format yet.
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $processedAt = null;
 
     #[ORM\Column(type: Types::STRING, length: 255, unique: true)]
     private string $hash;
@@ -244,6 +250,26 @@ class DetectionResult extends AbstractBaseEntity implements \Stringable
     public function addProcessingError(string $processingError): self
     {
         $this->processingErrors[] = $processingError;
+
+        return $this;
+    }
+
+    /**
+     * The major version of the harvester. Results without a version come from the TypeScript harvester, which sends the 1.x format.
+     */
+    public function getHarvesterMajorVersion(): int
+    {
+        return null === $this->harvesterVersion ? 1 : (int) $this->harvesterVersion;
+    }
+
+    public function getProcessedAt(): ?\DateTimeImmutable
+    {
+        return $this->processedAt;
+    }
+
+    public function setProcessedAt(?\DateTimeImmutable $processedAt): self
+    {
+        $this->processedAt = $processedAt;
 
         return $this;
     }
