@@ -55,7 +55,7 @@ security:
     access_control:
         - { path: ^/api/docs, roles: PUBLIC_ACCESS }
         - path: ^/api
-          allow_if: "is_granted('ROLE_SERVER') or is_granted('ROLE_USER')"
+          allow_if: "is_granted('ROLE_SERVER') or is_granted('ROLE_USER') or is_granted('ROLE_DEPLOYER')"
         - { path: ^/admin, roles: ROLE_ADMIN }
         # - { path: ^/profile, roles: ROLE_USER }
 
