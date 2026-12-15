@@ -39,7 +39,7 @@ readonly class ReplayDeployResultsCommand
             ->from(DeployResult::class, 'r')
             // Ulid ids are time ordered, so this replays in the order the
             // deployments originally arrived.
-            ->orderBy('r.id', 'ASC');
+            ->orderBy('r.id', \SortDirection::Ascending);
 
         if (null !== $limit) {
             $queryBuilder->setMaxResults($limit);
