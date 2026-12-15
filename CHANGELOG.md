@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#181](https://github.com/itk-dev/devops_itksites/pull/181)
+  Update the Symfony Flex recipes, and replace the deprecated
+  `RedirectController` route
 - [#180](https://github.com/itk-dev/devops_itksites/pull/180)
   Apply the new Rector rules
 - [#179](https://github.com/itk-dev/devops_itksites/pull/179)
