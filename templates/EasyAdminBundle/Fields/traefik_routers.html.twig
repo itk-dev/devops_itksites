@@ -1,0 +1,60 @@
+{# @var field \EasyCorp\Bundle\EasyAdminBundle\Dto\FieldDto #}
+{# A table of App\Entity\TraefikRouter. #}
+{% set show_site = field.customOptions.get('showSite') %}
+{% if field.value is empty %}
+    <span class="text-muted">None</span>
+{% else %}
+    <table class="table table-sm table-borderless">
+        <thead>
+            <tr>
+                <th>Router</th>
+                <th>Hosts</th>
+                <th>Entry points</th>
+                <th>Service</th>
+                <th>{{ show_site ? 'Installation' : 'Container' }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for router in field.value %}
+                <tr>
+                    <td>
+                        <code>{{ router.name }}</code>
+                        <span class="text-body-secondary">@{{ router.provider }}</span>
+                        {% if router.status != 'enabled' %}
+                            <twig:ea:Badge variant="warning">{{ router.status }}</twig:ea:Badge>
+                        {% endif %}
+                        {% if router.errors is not empty %}
+                            <twig:ea:Badge variant="danger" title="{{ router.errors|join(', ') }}">Error</twig:ea:Badge>
+                        {% endif %}
+                        <div class="small text-body-secondary" style="overflow-wrap: anywhere">{{ router.rule }}</div>
+                    </td>
+                    <td>
+                        {% for host in router.hosts %}
+                            <div>{{ host }}</div>
+                        {% endfor %}
+                    </td>
+                    <td class="text-nowrap">
+                        {% if router.public %}
+                            <twig:ea:Badge variant="danger">Public</twig:ea:Badge>
+                        {% else %}
+                            <twig:ea:Badge variant="secondary">Internal</twig:ea:Badge>
+                        {% endif %}
+                        <div class="small text-body-secondary">{{ router.entryPoints|join(', ') }}</div>
+                    </td>
+                    <td><code>{{ router.service }}</code></td>
+                    <td>
+                        {% if show_site %}
+                            {% if router.installation %}
+                                <a href="{{ ea_url().unsetAll().setController('App\\Controller\\Admin\\InstallationCrudController').setAction('detail').setEntityId(router.installation.id) }}">{{ router.installation.rootDir }}</a>
+                            {% else %}
+                                <span class="text-muted">Server</span>
+                            {% endif %}
+                        {% else %}
+                            {{ router.container ?? '' }}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}
