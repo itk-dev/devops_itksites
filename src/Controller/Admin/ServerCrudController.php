@@ -80,8 +80,9 @@ class ServerCrudController extends AbstractFullCrudController
         yield TextareaField::new('note')->hideOnIndex()->setColumns(6);
         yield TextareaField::new('usedFor')->hideOnIndex()->setColumns(6);
         yield DateTimeField::new('lastContactAt')->hideOnForm();
-        yield FormField::addTab('Routes')->onlyOnDetail();
-        yield TraefikRoutersField::new('traefikRouters', 'Traefik routes')->showSite()->onlyOnDetail();
+        yield FormField::addTab('Traefik routes')->onlyOnDetail();
+        // No label: the tab names the table, and a label takes width from it.
+        yield TraefikRoutersField::new('traefikRouters', false)->groupBySite()->onlyOnDetail();
     }
 
     #[\Override]

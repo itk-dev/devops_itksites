@@ -15,7 +15,7 @@ class TraefikRoutersField implements FieldInterface
 {
     use FieldTrait;
 
-    public const string OPTION_SHOW_SITE = 'showSite';
+    public const string OPTION_GROUP_BY_SITE = 'groupBySite';
 
     public static function new(string $propertyName, TranslatableInterface|string|bool|null $label = null): self
     {
@@ -23,15 +23,15 @@ class TraefikRoutersField implements FieldInterface
             ->setProperty($propertyName)
             ->setLabel($label)
             ->setTemplatePath('EasyAdminBundle/Fields/traefik_routers.html.twig')
-            ->setCustomOption(self::OPTION_SHOW_SITE, false);
+            ->setCustomOption(self::OPTION_GROUP_BY_SITE, false);
     }
 
     /**
-     * Show the installation of each router. For a list of all the routers of a server.
+     * Group the routers by installation, with links to the sites. For a list of all the routers of a server.
      */
-    public function showSite(): self
+    public function groupBySite(): self
     {
-        $this->setCustomOption(self::OPTION_SHOW_SITE, true);
+        $this->setCustomOption(self::OPTION_GROUP_BY_SITE, true);
 
         return $this;
     }
