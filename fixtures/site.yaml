@@ -148,6 +148,27 @@ parameters:
     dir_devops_01: []
 
     # docker: the domains and containers of a docker compose site.
+    # Harvester 2.x results, which no handler processes yet.
+    php_clean:
+        containers:
+            - name: "phpfpm"
+              cli:
+                  version: "8.4.14"
+                  extensions: { Core: "8.4.14", apcu: "5.1.24", sodium: false }
+                  ini: { memory_limit: "-1", opcache.preload: null }
+              fpm:
+                  binary: "/usr/sbin/php-fpm8.4"
+                  version: "8.4.14"
+                  ini: { memory_limit: "256M", opcache.preload: null }
+    composer_clean:
+        containers:
+            - name: "phpfpm"
+              version: "2.8.4"
+              outdated:
+                  installed: [*http_foundation_6_4_20]
+              audit:
+                  advisories: []
+                  abandoned: []
     docker_shop_stg:
         domain: "stg.shop.example.com"
         containers:
@@ -396,6 +417,25 @@ App\Entity\DetectionResult:
         type: "drupal"
         rootDir: "/data/www/release_example_com/htdocs"
         data: "<json_encode(<{drupal_release}>, 64)>"
+        __calls:
+            - generateHash: []
+            - setLastContact: []
+
+    detection_result/php-clean:
+        server: "@server/web-prod-01"
+        type: "php"
+        rootDir: "/data/www/clean_example_com/htdocs"
+        harvesterVersion: "2.0.0"
+        data: "<json_encode(<{php_clean}>, 64)>"
+        __calls:
+            - generateHash: []
+            - setLastContact: []
+    detection_result/composer-clean:
+        server: "@server/web-prod-01"
+        type: "composer"
+        rootDir: "/data/www/clean_example_com/htdocs"
+        harvesterVersion: "2.0.0"
+        data: "<json_encode(<{composer_clean}>, 64)>"
         __calls:
             - generateHash: []
             - setLastContact: []

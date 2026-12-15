@@ -87,6 +87,7 @@ class PersistDetectionResultHandlerTest extends KernelTestCase
 
         $existingResult = new DetectionResult();
         $existingResult->setLastContact(\DateTimeImmutable::createFromFormat('Y-m-d', '2020-01-01'));
+        $existingResult->setProcessedAt(new \DateTimeImmutable());
 
         $this->detectionResultRepositoryMock->expects($this->once())->method('findOneBy')
             ->willReturn($existingResult);
@@ -112,6 +113,7 @@ class PersistDetectionResultHandlerTest extends KernelTestCase
 
         $existingResult = new DetectionResult();
         $existingResult->setHarvesterVersion('0.3.3');
+        $existingResult->setProcessedAt(new \DateTimeImmutable());
         $existingResult->setErrors([['source' => 'git', 'message' => 'old']]);
 
         $this->detectionResultRepositoryMock->expects($this->once())->method('findOneBy')
@@ -135,6 +137,7 @@ class PersistDetectionResultHandlerTest extends KernelTestCase
         $existingResult = new DetectionResult();
         $existingResult->setId(new Ulid());
         $existingResult->setType('dir');
+        $existingResult->setProcessedAt(new \DateTimeImmutable());
 
         $this->detectionResultRepositoryMock->expects($this->once())->method('findOneBy')
             ->willReturn($existingResult);
@@ -148,5 +151,27 @@ class PersistDetectionResultHandlerTest extends KernelTestCase
         $this->handler->__invoke($detectionResultReceived);
 
         $this->assertEquals($receivedAt, $existingResult->getLastContact());
+    }
+
+    /**
+     * A result that no handler supported is processed again when it arrives again,
+     * so a handler that was added since then catches up without a replay.
+     */
+    public function testInvokeExistingUnprocessedDetectionResultIsReprocessed(): void
+    {
+        $this->detectionResult->setType('php');
+
+        $existingResult = new DetectionResult();
+        $existingResult->setId(new Ulid());
+        $existingResult->setType('php');
+
+        $this->detectionResultRepositoryMock->expects($this->once())->method('findOneBy')
+            ->willReturn($existingResult);
+        $this->entityManagerMock->expects($this->never())->method('persist');
+        $this->messageBusMock->expects($this->once())->method('dispatch')
+            ->with(new ProcessDetectionResult($existingResult->getId()))
+            ->willReturn(new Envelope(new ProcessDetectionResult(new Ulid())));
+
+        $this->handler->__invoke(new PersistDetectionResult($this->detectionResult, '12345678', new \DateTimeImmutable()));
     }
 }

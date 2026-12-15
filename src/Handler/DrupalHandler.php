@@ -52,8 +52,9 @@ readonly class DrupalHandler implements DetectionResultHandlerInterface
         }
     }
 
-    public function supportsType(string $type): bool
+    public function supports(DetectionResult $detectionResult): bool
     {
-        return DetectionType::DRUPAL === $type;
+        return DetectionType::DRUPAL === $detectionResult->getType()
+            && 1 === $detectionResult->getHarvesterMajorVersion();
     }
 }

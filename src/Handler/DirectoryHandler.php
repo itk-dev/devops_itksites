@@ -62,9 +62,9 @@ readonly class DirectoryHandler implements DetectionResultHandlerInterface
         }
     }
 
-    public function supportsType(string $type): bool
+    public function supports(DetectionResult $detectionResult): bool
     {
-        return DetectionType::DIRECTORY === $type;
+        return DetectionType::DIRECTORY === $detectionResult->getType();
     }
 
     /**

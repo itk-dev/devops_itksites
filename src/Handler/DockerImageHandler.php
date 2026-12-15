@@ -81,9 +81,10 @@ readonly class DockerImageHandler implements DetectionResultHandlerInterface
         }
     }
 
-    public function supportsType(string $type): bool
+    public function supports(DetectionResult $detectionResult): bool
     {
-        return DetectionType::DOCKER === $type;
+        return DetectionType::DOCKER === $detectionResult->getType()
+            && 1 === $detectionResult->getHarvesterMajorVersion();
     }
 
     private function getPhpVersionFromContainers(array $containers): string

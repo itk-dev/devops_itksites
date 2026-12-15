@@ -20,10 +20,9 @@ interface DetectionResultHandlerInterface
     public function handleResult(DetectionResult $detectionResult): void;
 
     /**
-     * Does the handler support the give detection result type.
+     * Does the handler know the type and the format of the detection result.
      *
-     * @param string $type
-     *                     The result type
+     * A result that no handler supports is kept, and it is processed when a handler supports it.
      */
-    public function supportsType(string $type): bool;
+    public function supports(DetectionResult $detectionResult): bool;
 }
