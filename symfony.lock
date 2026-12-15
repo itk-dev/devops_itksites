@@ -143,9 +143,6 @@
     "justinrainbow/json-schema": {
         "version": "5.2.11"
     },
-    "localheinz/diff": {
-        "version": "1.1.1"
-    },
     "monolog/monolog": {
         "version": "2.3.5"
     },
@@ -486,9 +483,6 @@
     "symfony/polyfill-php81": {
         "version": "v1.24.0"
     },
-    "symfony/polyfill-uuid": {
-        "version": "v1.24.0"
-    },
     "symfony/process": {
         "version": "v6.0.3"
     },
@@ -666,9 +660,6 @@
             "version": "1.0",
             "ref": "fe5a50faf580eb58f08ada2abe8afbd2d4941e05"
         }
-    },
-    "theseer/tokenizer": {
-        "version": "1.2.1"
     },
     "twig/extra-bundle": {
         "version": "v3.18.0"
