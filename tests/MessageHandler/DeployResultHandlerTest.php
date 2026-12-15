@@ -5,25 +5,19 @@ declare(strict_types=1);
 namespace App\Tests\MessageHandler;
 
 use App\Entity\DeployResult;
-use App\Entity\Server;
 use App\MessageHandler\DeployResultHandler;
 use App\Repository\DeployResultRepository;
-use App\Repository\ServerRepository;
 use App\Service\DeployResultApplier;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\LoggerInterface;
-use Symfony\Component\Uid\Ulid;
 
 class DeployResultHandlerTest extends TestCase
 {
-    private ServerRepository&Stub $serverRepositoryStub;
     private DeployResultRepository&Stub $deployResultRepositoryStub;
     private DeployResultApplier&MockObject $applierMock;
     private EntityManagerInterface&MockObject $entityManagerMock;
-    private LoggerInterface&MockObject $loggerMock;
 
     private DeployResultHandler $handler;
 
@@ -31,35 +25,34 @@ class DeployResultHandlerTest extends TestCase
     {
         parent::setUp();
 
-        $this->serverRepositoryStub = $this->createStub(ServerRepository::class);
         $this->deployResultRepositoryStub = $this->createStub(DeployResultRepository::class);
         $this->applierMock = $this->createMock(DeployResultApplier::class);
         $this->entityManagerMock = $this->createMock(EntityManagerInterface::class);
-        $this->loggerMock = $this->createMock(LoggerInterface::class);
 
         $this->handler = new DeployResultHandler(
-            $this->serverRepositoryStub,
             $this->deployResultRepositoryStub,
             $this->applierMock,
             $this->entityManagerMock,
-            $this->loggerMock,
         );
     }
 
+    /**
+     * A new result is always kept, also when it cannot be applied, e.g. for a
+     * server that is not registered yet.
+     */
     public function testItPersistsAndAppliesANewDeployResult(): void
     {
-        $this->serverRepositoryStub->method('findOneBy')->willReturn($this->server());
         $this->deployResultRepositoryStub->method('findOneBy')->willReturn(null);
-
-        $this->entityManagerMock->expects($this->once())->method('persist');
-        $this->applierMock->expects($this->once())->method('apply');
-        $this->loggerMock->expects($this->never())->method('error');
 
         $deployResult = $this->deployResult();
 
+        $this->entityManagerMock->expects($this->once())->method('persist')->with($deployResult);
+        $this->entityManagerMock->expects($this->once())->method('flush');
+        $this->applierMock->expects($this->once())->method('apply')->with($deployResult);
+
         $this->handler->__invoke($deployResult);
 
-        $this->assertNotNull($deployResult->getHash());
+        $this->assertSame(sha1('srvitkphp84.itkdev.dk/data/www/example/htdocshttps://github.com/itk-dev/example.git1.4.2'), $deployResult->getHash());
         $this->assertNotNull($deployResult->getLastContact());
     }
 
@@ -67,53 +60,39 @@ class DeployResultHandlerTest extends TestCase
      * Redeploying the same tag to the same place changes nothing, so only the
      * timestamp moves.
      */
-    public function testItOnlyTouchesTheTimestampForAKnownDeployResult(): void
+    public function testItOnlyTouchesTheTimestampForAProcessedDeployResult(): void
     {
-        $existingResult = new DeployResult();
-        $existingResult->setLastContact(\DateTimeImmutable::createFromFormat('Y-m-d', '2020-01-01'));
+        $existingResult = $this->existingResult()->setProcessedAt(new \DateTimeImmutable());
 
-        $this->serverRepositoryStub->method('findOneBy')->willReturn($this->server());
         $this->deployResultRepositoryStub->method('findOneBy')->willReturn($existingResult);
 
         $this->entityManagerMock->expects($this->never())->method('persist');
         $this->applierMock->expects($this->never())->method('apply');
-        $this->loggerMock->expects($this->never())->method('error');
 
         $this->handler->__invoke($this->deployResult());
 
-        $this->assertGreaterThan(
-            \DateTimeImmutable::createFromFormat('Y-m-d', '2020-01-01'),
-            $existingResult->getLastContact(),
-        );
+        $this->assertGreaterThan(new \DateTimeImmutable('2020-01-01'), $existingResult->getLastContact());
     }
 
     /**
-     * The report was already answered with a 202, so an unknown server is
-     * logged and dropped rather than failing a deployment over our own
-     * bookkeeping.
+     * The first report could not be applied, e.g. because the harvester had not
+     * scanned the site yet. The same report applies it now.
      */
-    public function testItLogsAndDropsAReportForAnUnknownServer(): void
+    public function testItAppliesAnUnprocessedDeployResultAgain(): void
     {
-        $this->serverRepositoryStub->method('findOneBy')->willReturn(null);
+        $existingResult = $this->existingResult();
 
-        $this->loggerMock->expects($this->once())->method('error')->with(
-            $this->anything(),
-            $this->callback(static fn (array $context): bool => 'srvitkphp84.itkdev.dk' === $context['server']),
-        );
+        $this->deployResultRepositoryStub->method('findOneBy')->willReturn($existingResult);
 
         $this->entityManagerMock->expects($this->never())->method('persist');
-        $this->entityManagerMock->expects($this->never())->method('flush');
-        $this->applierMock->expects($this->never())->method('apply');
+        $this->applierMock->expects($this->once())->method('apply')->with($existingResult);
 
         $this->handler->__invoke($this->deployResult());
     }
 
-    private function server(): Server
+    private function existingResult(): DeployResult
     {
-        $server = new Server();
-        $server->setId(new Ulid('01H1447ZMTSY2JJ15B2MV362NS'));
-
-        return $server;
+        return $this->deployResult()->setLastContact(new \DateTimeImmutable('2020-01-01'));
     }
 
     private function deployResult(): DeployResult

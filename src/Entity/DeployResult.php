@@ -25,6 +25,8 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * This is a source record, not derived data: it is persisted so that the derived
  * tables can be rebuilt from it, the same way detection results are replayed.
+ * Like a detection result, it is always kept in full. It is applied when its
+ * server and installation are known, and it stays unprocessed until then.
  */
 #[ApiResource(
     operations: [
@@ -35,7 +37,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             messenger: true,
             openapi: new Operation(
                 summary: 'Report a deployment for async processing',
-                description: 'Accepts a deployment report from a CI pipeline and queues it for asynchronous processing. The target server is identified by name, and the installation by its root directory. Identical submissions update the last contact timestamp without triggering reprocessing. Returns 202 Accepted with an empty body.',
+                description: 'Accepts a deployment report from a CI pipeline and queues it for asynchronous processing. The target server is identified by name, and the installation by its root directory. Identical submissions update the last contact timestamp. They are processed again only when the first submission could not be processed. Returns 202 Accepted with an empty body.',
                 responses: [
                     '202' => new Response(
                         description: 'Deploy result accepted for processing',
@@ -59,7 +61,6 @@ use Symfony\Component\Validator\Constraints as Assert;
     denormalizationContext: ['groups' => ['write']],
 )]
 #[ORM\Entity(repositoryClass: DeployResultRepository::class)]
-#[ORM\UniqueConstraint(name: 'deploy_server_hash_idx', fields: ['server', 'hash'])]
 class DeployResult extends AbstractBaseEntity implements \Stringable
 {
     #[ORM\Column(type: Types::STRING, length: 255)]
@@ -114,9 +115,26 @@ class DeployResult extends AbstractBaseEntity implements \Stringable
     )]
     private string $pipelineUrl = '';
 
+    /**
+     * The server with the name in serverName. Null until a server with that name is registered.
+     */
     #[ORM\ManyToOne(targetEntity: Server::class)]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    private Server $server;
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    private ?Server $server = null;
+
+    /**
+     * Why the result could not be applied. Set by ITKsites, not the deployment.
+     *
+     * @var list<string>
+     */
+    #[ORM\Column(type: Types::JSON)]
+    private array $processingErrors = [];
+
+    /**
+     * When the result was last applied to its installation. Null when the server or the installation is not known yet.
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $processedAt = null;
 
     #[ORM\Column(type: Types::STRING, length: 255, unique: true)]
     private string $hash;
@@ -202,14 +220,47 @@ class DeployResult extends AbstractBaseEntity implements \Stringable
         return $this;
     }
 
-    public function getServer(): Server
+    public function getServer(): ?Server
     {
         return $this->server;
     }
 
-    public function setServer(Server $server): self
+    public function setServer(?Server $server): self
     {
         $this->server = $server;
+
+        return $this;
+    }
+
+    /** @return list<string> */
+    public function getProcessingErrors(): array
+    {
+        return $this->processingErrors;
+    }
+
+    /** @param list<string> $processingErrors */
+    public function setProcessingErrors(array $processingErrors): self
+    {
+        $this->processingErrors = $processingErrors;
+
+        return $this;
+    }
+
+    public function addProcessingError(string $processingError): self
+    {
+        $this->processingErrors[] = $processingError;
+
+        return $this;
+    }
+
+    public function getProcessedAt(): ?\DateTimeImmutable
+    {
+        return $this->processedAt;
+    }
+
+    public function setProcessedAt(?\DateTimeImmutable $processedAt): self
+    {
+        $this->processedAt = $processedAt;
 
         return $this;
     }
@@ -221,7 +272,7 @@ class DeployResult extends AbstractBaseEntity implements \Stringable
 
     public function generateHash(): self
     {
-        $this->hash = sha1($this->server->getId().$this->rootDir.$this->repoUrl.$this->tag);
+        $this->hash = sha1($this->serverName.$this->rootDir.$this->repoUrl.$this->tag);
 
         return $this;
     }

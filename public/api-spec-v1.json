@@ -73,7 +73,7 @@
                     }
                 },
                 "summary": "Report a deployment for async processing",
-                "description": "Accepts a deployment report from a CI pipeline and queues it for asynchronous processing. The target server is identified by name, and the installation by its root directory. Identical submissions update the last contact timestamp without triggering reprocessing. Returns 202 Accepted with an empty body.",
+                "description": "Accepts a deployment report from a CI pipeline and queues it for asynchronous processing. The target server is identified by name, and the installation by its root directory. Identical submissions update the last contact timestamp. They are processed again only when the first submission could not be processed. Returns 202 Accepted with an empty body.",
                 "parameters": [],
                 "requestBody": {
                     "description": "The new DeployResult resource",
@@ -765,7 +765,7 @@
             },
             "DeployResult-write": {
                 "type": "object",
-                "description": "A deployment reporting what it put on a server.\n\nSites deployed from a prebuilt artifact have no .git directory on disk, so the\nserver harvester cannot detect their origin and tag. The deployment is the only\nparty that knows them, so it reports them here.\n\nThis is a source record, not derived data: it is persisted so that the derived\ntables can be rebuilt from it, the same way detection results are replayed.",
+                "description": "A deployment reporting what it put on a server.\n\nSites deployed from a prebuilt artifact have no .git directory on disk, so the\nserver harvester cannot detect their origin and tag. The deployment is the only\nparty that knows them, so it reports them here.\n\nThis is a source record, not derived data: it is persisted so that the derived\ntables can be rebuilt from it, the same way detection results are replayed.\nLike a detection result, it is always kept in full. It is applied when its\nserver and installation are known, and it stays unprocessed until then.",
                 "required": [
                     "serverName",
                     "rootDir",
@@ -1235,7 +1235,7 @@
     "tags": [
         {
             "name": "DeployResult",
-            "description": "A deployment reporting what it put on a server.\n\nSites deployed from a prebuilt artifact have no .git directory on disk, so the\nserver harvester cannot detect their origin and tag. The deployment is the only\nparty that knows them, so it reports them here.\n\nThis is a source record, not derived data: it is persisted so that the derived\ntables can be rebuilt from it, the same way detection results are replayed."
+            "description": "A deployment reporting what it put on a server.\n\nSites deployed from a prebuilt artifact have no .git directory on disk, so the\nserver harvester cannot detect their origin and tag. The deployment is the only\nparty that knows them, so it reports them here.\n\nThis is a source record, not derived data: it is persisted so that the derived\ntables can be rebuilt from it, the same way detection results are replayed.\nLike a detection result, it is always kept in full. It is applied when its\nserver and installation are known, and it stays unprocessed until then."
         },
         {
             "name": "DetectionResult",

@@ -92,6 +92,33 @@ class DeployReportingTest extends KernelTestCase
         $this->assertNull($this->reloadInstallation()->getGitTag());
     }
 
+    /**
+     * A report is kept in full also when it cannot be applied. The next
+     * identical report applies it.
+     */
+    public function testAReportForAnUnknownServerIsAppliedWhenTheServerIsRegistered(): void
+    {
+        $serverName = 'not-registered-yet.itkdev.dk';
+
+        $this->reportDeploy('1.4.2', $serverName);
+
+        $deployResult = $this->findDeployResult();
+        $this->assertNull($deployResult->getProcessedAt());
+        $this->assertSame([sprintf('Unknown server "%s"', $serverName)], $deployResult->getProcessingErrors());
+        $this->assertNull($this->reloadInstallation()->getGitTag());
+
+        $this->entityManager->find(Server::class, $this->server->getId())->setName($serverName);
+        $this->entityManager->flush();
+
+        $this->reportDeploy('1.4.2', $serverName);
+
+        $deployResult = $this->findDeployResult();
+        $this->assertNotNull($deployResult->getProcessedAt());
+        $this->assertSame([], $deployResult->getProcessingErrors());
+        $this->assertSame('1.4.2', $this->reloadInstallation()->getGitTag()?->getTag());
+        $this->assertCount(1, $this->entityManager->getRepository(DeployResult::class)->findBy(['rootDir' => self::ROOT_DIR]), 'The second report should not store a copy');
+    }
+
     private function givenAnInstallationExists(): void
     {
         $detectionResult = $this->detectionResult(DetectionType::DIRECTORY, '[]');
@@ -104,10 +131,10 @@ class DeployReportingTest extends KernelTestCase
         $this->entityManager->flush();
     }
 
-    private function reportDeploy(string $tag): void
+    private function reportDeploy(string $tag, ?string $serverName = null): void
     {
         $deployResult = new DeployResult();
-        $deployResult->setServerName($this->server->getName());
+        $deployResult->setServerName($serverName ?? $this->server->getName());
         $deployResult->setRootDir(self::ROOT_DIR);
         $deployResult->setRepoUrl(self::REPO_URL);
         $deployResult->setTag($tag);
@@ -149,6 +176,13 @@ class DeployReportingTest extends KernelTestCase
         return $this->entityManager->getRepository(Installation::class)->findOneBy([
             'rootDir' => self::ROOT_DIR,
         ]);
+    }
+
+    private function findDeployResult(): DeployResult
+    {
+        $this->entityManager->clear();
+
+        return $this->entityManager->getRepository(DeployResult::class)->findOneBy(['rootDir' => self::ROOT_DIR]);
     }
 
     private function findGitRepo(): ?GitRepo
