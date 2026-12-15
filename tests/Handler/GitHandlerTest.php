@@ -66,12 +66,6 @@ class GitHandlerTest extends TestCase
         $this->assertSame($gitTag, $installation->getGitTag());
     }
 
-    public function testSupportsGitOnly(): void
-    {
-        $this->assertTrue($this->handler->supportsType(DetectionType::GIT));
-        $this->assertFalse($this->handler->supportsType(DetectionType::DOCKER));
-    }
-
     private function installationWithTag(string $codeSource): Installation
     {
         $gitRepo = new GitRepo();

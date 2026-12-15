@@ -44,3 +44,27 @@ App\Entity\GitTag:
     git_tag/legacy-0.9.3:
         tag: "0.9.3"
         repo: "@git_repo/legacy"
+
+# Deploy reports from the deployment pipeline. One is applied. The other is for
+# a server that is not registered, so it stays unprocessed.
+App\Entity\DeployResult:
+    deploy_result/shop-stg:
+        server: "@server/web-stg-01"
+        serverName: "web-stg-01.example.com"
+        rootDir: "/data/www/stg_shop_example_com/htdocs"
+        repoUrl: "https://github.com/example-org/shop.git"
+        tag: "1.0.0"
+        pipelineUrl: "https://woodpecker.example.com/repos/1/pipeline/1"
+        processedAt: "<(new DateTimeImmutable())>"
+        __calls:
+            - generateHash: []
+            - setLastContact: []
+    deploy_result/unknown-server:
+        serverName: "web-new-01.example.com"
+        rootDir: "/data/www/new_example_com/htdocs"
+        repoUrl: "https://github.com/example-org/shop.git"
+        tag: "1.0.0"
+        processingErrors: ['Unknown server "web-new-01.example.com"']
+        __calls:
+            - generateHash: []
+            - setLastContact: []
