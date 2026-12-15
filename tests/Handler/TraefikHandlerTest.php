@@ -13,6 +13,7 @@ use App\Types\DetectionType;
 use Doctrine\ORM\EntityManagerInterface;
 use Hautelook\AliceBundle\PhpUnit\RefreshDatabaseTrait;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Uid\Ulid;
 
 class TraefikHandlerTest extends KernelTestCase
 {
@@ -56,6 +57,20 @@ class TraefikHandlerTest extends KernelTestCase
             'label-probe-metrics' => [self::LABEL_DIR, null, false],
             'node-exporter' => [null, null, true],
         ], $this->routers());
+    }
+
+    public function testReadsTheLabelsFromTheLatestDockerResultOfTheDir(): void
+    {
+        // The site of HOST_DIR comes from a result without labels. The new result is not processed yet.
+        $this->persist(DetectionType::DOCKER, self::HOST_DIR, $this->dockerData('host-probe.example.com', [
+            'traefik.http.routers.host-probe-idp.rule' => 'Host(`idp.host-probe.example.com`)',
+        ]), '2.0.0', new \DateTimeImmutable('+1 minute'));
+
+        $this->process(DetectionType::TRAEFIK, '/', ['routers' => [
+            $this->router('host-probe-idp@docker', ['idp.host-probe.example.com'], ['websecure']),
+        ]]);
+
+        $this->assertSame(['host-probe-idp' => [self::HOST_DIR, 'phpfpm', true]], $this->routers());
     }
 
     public function testATraefikResultReplacesTheRoutersOfTheServer(): void
@@ -143,6 +158,19 @@ class TraefikHandlerTest extends KernelTestCase
      */
     private function process(string $type, string $rootDir, array $data, string $harvesterVersion = '2.0.0', ?\DateTimeImmutable $lastContact = null): string
     {
+        $id = $this->persist($type, $rootDir, $data, $harvesterVersion, $lastContact);
+        self::getContainer()->get(ProcessDetectionResultHandler::class)(new ProcessDetectionResult(new Ulid($id)));
+
+        return $id;
+    }
+
+    /**
+     * Persist a detection result without processing it.
+     *
+     * @param array<mixed> $data
+     */
+    private function persist(string $type, string $rootDir, array $data, string $harvesterVersion = '2.0.0', ?\DateTimeImmutable $lastContact = null): string
+    {
         $server = $this->entityManager->getRepository(Server::class)->find($this->serverId);
 
         $detectionResult = new DetectionResult();
@@ -156,9 +184,6 @@ class TraefikHandlerTest extends KernelTestCase
         $this->entityManager->persist($detectionResult);
         $this->entityManager->flush();
 
-        $id = $detectionResult->getId();
-        self::getContainer()->get(ProcessDetectionResultHandler::class)(new ProcessDetectionResult($id));
-
-        return (string) $id;
+        return (string) $detectionResult->getId();
     }
 }

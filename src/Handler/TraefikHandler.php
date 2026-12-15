@@ -8,6 +8,7 @@ use App\Entity\DetectionResult;
 use App\Entity\Installation;
 use App\Entity\Server;
 use App\Entity\TraefikRouter;
+use App\Repository\DetectionResultRepository;
 use App\Repository\TraefikRouterRepository;
 use App\Types\DetectionType;
 use Doctrine\ORM\EntityManagerInterface;
@@ -33,6 +34,7 @@ readonly class TraefikHandler implements DetectionResultHandlerInterface
     public function __construct(
         private EntityManagerInterface $entityManager,
         private TraefikRouterRepository $traefikRouterRepository,
+        private DetectionResultRepository $detectionResultRepository,
     ) {
     }
 
@@ -117,8 +119,13 @@ readonly class TraefikHandler implements DetectionResultHandlerInterface
                     $hostSites[(string) $domain->getAddress()] = $installation;
                 }
 
-                $siteResult = $site->getDetectionResult();
-                if (DetectionType::DOCKER !== $siteResult->getType()) {
+                // The latest docker result of the dir, not the result of the site: a site can come
+                // from a harvester 1.x result, which has no labels, until its 2.x result is processed.
+                $siteResult = $this->detectionResultRepository->findOneBy(
+                    ['server' => $server, 'type' => DetectionType::DOCKER, 'rootDir' => $site->getRootDir()],
+                    ['lastContact' => 'DESC'],
+                );
+                if (null === $siteResult) {
                     continue;
                 }
 
