@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#180](https://github.com/itk-dev/devops_itksites/pull/180)
+  Apply the new Rector rules
 - [#179](https://github.com/itk-dev/devops_itksites/pull/179)
   Update Symfony to 8.2 and the other dependencies to the latest minor
   versions, and fix the security advisories in EasyAdmin, API Platform,
