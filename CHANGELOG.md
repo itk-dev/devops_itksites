@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#182](https://github.com/itk-dev/devops_itksites/pull/182)
+  Replace the deprecated multi-role access control rule, and let PHPStan
+  report the use of deprecated code
 - [#181](https://github.com/itk-dev/devops_itksites/pull/181)
   Update the Symfony Flex recipes, and replace the deprecated
   `RedirectController` route
