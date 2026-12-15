@@ -31,8 +31,9 @@ final readonly class ProcessDetectionResultHandler
 
             /** @var DetectionResultHandlerInterface $handler */
             foreach ($this->resultHandlers as $handler) {
-                if ($handler->supportsType($detectionResult->getType())) {
+                if ($handler->supports($detectionResult)) {
                     $handler->handleResult($detectionResult);
+                    $detectionResult->setProcessedAt(new \DateTimeImmutable());
                 }
             }
 

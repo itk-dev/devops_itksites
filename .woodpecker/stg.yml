@@ -31,6 +31,10 @@ steps:
               - git checkout ${CI_COMMIT_BRANCH}
               - git pull
               - itkdev-docker-compose-server up -d --force-recreate --remove-orphans
+              # The worker runs the new code with the old vendor/ until composer
+              # install is done. When it cannot boot, supervisor restarts it, and
+              # each start writes to var/cache/prod while rm runs.
+              - itkdev-docker-compose-server stop supervisor
               # The old container would otherwise boot during composer's cache:clear
               # and fail on bundles the release removes.
               - itkdev-docker-compose-server exec phpfpm rm -rf var/cache/prod
@@ -38,3 +42,4 @@ steps:
               - itkdev-docker-compose-server exec phpfpm bin/console doctrine:migrations:migrate --no-interaction
               - itkdev-docker-compose-server exec phpfpm bin/console messenger:setup-transports
               - itkdev-docker-compose-server exec phpfpm bin/console cache:clear
+              - itkdev-docker-compose-server start supervisor

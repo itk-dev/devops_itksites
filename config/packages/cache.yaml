@@ -1,33 +1,33 @@
-framework:
-    cache:
-        # Unique name of your app: used to compute stable namespaces for cache keys.
-        #prefix_seed: your_vendor_name/app_name
+# yaml-language-server: $schema=../schema.json
+cache:
+    # Unique name of your app: used to compute stable namespaces for cache keys.
+    #prefix_seed: your_vendor_name/app_name
 
-        # The "app" cache stores to the filesystem by default.
-        # The data in this cache should persist between deploys.
-        # Other options include:
+    # The "app" cache stores to the filesystem by default.
+    # The data in this cache should persist between deploys.
+    # Other options include:
 
-        # Redis
-        #app: cache.adapter.redis
-        #default_redis_provider: redis://localhost
+    # Redis
+    #app: cache.adapter.redis
+    #default_redis_provider: redis://localhost
 
-        # APCu (not recommended with heavy random-write workloads as memory fragmentation can cause perf issues)
-        #app: cache.adapter.apcu
+    # APCu (not recommended with heavy random-write workloads as memory fragmentation can cause perf issues)
+    #app: cache.adapter.apcu
 
-        # Namespaced pools use the above "app" backend by default
-        pools:
-            # Health check results.
-            #
-            # Filesystem-backed on purpose: this pool has to keep working while
-            # the database and the message broker are down, which is exactly
-            # when the health endpoints matter.
-            #
-            # It is a dedicated pool so the adapter can be swapped without
-            # touching code: cache.adapter.apcu is faster and shared between
-            # FPM workers, at the cost of being cleared on every FPM restart.
-            cache.health:
-                adapter: cache.adapter.filesystem
+    # Namespaced pools use the above "app" backend by default
+    pools:
+        # Health check results.
+        #
+        # Filesystem-backed on purpose: this pool has to keep working while
+        # the database and the message broker are down, which is exactly
+        # when the health endpoints matter.
+        #
+        # It is a dedicated pool so the adapter can be swapped without
+        # touching code: cache.adapter.apcu is faster and shared between
+        # FPM workers, at the cost of being cleared on every FPM restart.
+        cache.health:
+            adapter: cache.adapter.filesystem
 
-            # drupal.org release-history and security advisory lookups.
-            # TTLs are set per item by the clients in src/Service/Drupal/.
-            cache.drupal_org: ~
+        # drupal.org release-history and security advisory lookups.
+        # TTLs are set per item by the clients in src/Service/Drupal/.
+        cache.drupal_org: ~

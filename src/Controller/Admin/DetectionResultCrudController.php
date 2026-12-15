@@ -18,6 +18,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\Field;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\NullFilter;
 
 /**
  * @extends AbstractCrudController<DetectionResult>
@@ -54,6 +55,7 @@ class DetectionResultCrudController extends AbstractCrudController
         yield DateTimeField::new('createdAt')->hideOnIndex();
         yield DateTimeField::new('modifiedAt')->hideOnIndex();
         yield DateTimeField::new('lastContact');
+        yield DateTimeField::new('processedAt');
         yield TextMonospaceField::new('harvesterVersion');
         yield Field::new('errors')->onlyOnDetail()
             ->setTemplatePath('EasyAdminBundle/Fields/harvester_messages.html.twig');
@@ -74,6 +76,7 @@ class DetectionResultCrudController extends AbstractCrudController
             ->add('rootDir')
             ->add('server')
             ->add('lastContact')
+            ->add(NullFilter::new('processedAt')->setChoiceLabels('Not processed', 'Processed'))
         ;
     }
 }

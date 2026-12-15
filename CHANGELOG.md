@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.22.0] - 2026-12-15
+
+- [#183](https://github.com/itk-dev/devops_itksites/pull/183)
+  Move the agent instructions from `CLAUDE.md` to `AGENTS.md`, and update
+  Symfony AI Mate to 0.15
+- [#182](https://github.com/itk-dev/devops_itksites/pull/182)
+  Replace the deprecated multi-role access control rule, and let PHPStan
+  report the use of deprecated code
+- [#181](https://github.com/itk-dev/devops_itksites/pull/181)
+  Update the Symfony Flex recipes, and replace the deprecated
+  `RedirectController` route
+- [#180](https://github.com/itk-dev/devops_itksites/pull/180)
+  Apply the new Rector rules
+- [#179](https://github.com/itk-dev/devops_itksites/pull/179)
+  Update Symfony to 8.2 and the other dependencies to the latest minor
+  versions, and fix the security advisories in EasyAdmin, API Platform,
+  Symfony and Twig
+- [#178](https://github.com/itk-dev/devops_itksites/pull/178)
+  Add the packages that the code uses directly to `composer.json`
+- [#177](https://github.com/itk-dev/devops_itksites/pull/177)
+  Accept the `php` and `composer` results of harvester 2.x, and keep the
+  `docker`, `drupal` and `symfony` results of harvester 2.x without
+  processing them. A result is processed when a handler for its format is
+  added
+
 ## [1.21.0] - 2026-11-04
 
 - [#175](https://github.com/itk-dev/devops_itksites/pull/175)
@@ -480,7 +505,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.0] - 2022-09-15
 
-[Unreleased]: https://github.com/itk-dev/devops_itksites/compare/1.21.0...HEAD
+[Unreleased]: https://github.com/itk-dev/devops_itksites/compare/1.22.0...HEAD
+[1.22.0]: https://github.com/itk-dev/devops_itksites/compare/1.21.0...1.22.0
 [1.21.0]: https://github.com/itk-dev/devops_itksites/compare/1.20.0...1.21.0
 [1.20.0]: https://github.com/itk-dev/devops_itksites/compare/1.19.0...1.20.0
 [1.19.0]: https://github.com/itk-dev/devops_itksites/compare/1.18.0...1.19.0

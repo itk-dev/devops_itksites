@@ -109,6 +109,7 @@ paths:
           schema:
             type: integer
             default: 1
+            minimum: 1
           style: form
           explode: true
         -
@@ -167,6 +168,7 @@ paths:
           schema:
             type: integer
             default: 1
+            minimum: 1
           style: form
           explode: true
         -
@@ -480,11 +482,13 @@ components:
       properties:
         type:
           enum:
+            - composer
             - dir
             - docker
             - drupal
             - git
             - nginx
+            - php
             - symfony
         rootDir:
           description: 'Absolute path to the root directory of the detected installation on the server'

@@ -35,17 +35,10 @@ class ProcessDetectionResultHandlerTest extends TestCase
         $this->dirResultHandler = $this->createMock(DetectionResultHandlerInterface::class);
         $this->nginxResultHandler = $this->createMock(DetectionResultHandlerInterface::class);
 
-        $dirMap = [
-            [DetectionType::DIRECTORY, true],
-            [DetectionType::NGINX, false],
-        ];
-        $this->dirResultHandler->method('supportsType')->willReturnMap($dirMap);
-
-        $nginxMap = [
-            [DetectionType::DIRECTORY, false],
-            [DetectionType::NGINX, true],
-        ];
-        $this->nginxResultHandler->method('supportsType')->willReturnMap($nginxMap);
+        $this->dirResultHandler->method('supports')
+            ->willReturnCallback(static fn (DetectionResult $result): bool => DetectionType::DIRECTORY === $result->getType());
+        $this->nginxResultHandler->method('supports')
+            ->willReturnCallback(static fn (DetectionResult $result): bool => DetectionType::NGINX === $result->getType());
 
         $this->handler = new ProcessDetectionResultHandler(
             $this->entityManagerMock,
@@ -68,5 +61,23 @@ class ProcessDetectionResultHandlerTest extends TestCase
         $this->nginxResultHandler->expects($this->never())->method('handleResult');
 
         $this->handler->__invoke($message);
+
+        $this->assertNotNull($dirDetectionResult->getProcessedAt());
+    }
+
+    public function testResultThatNoHandlerSupportsIsNotMarkedProcessed(): void
+    {
+        $phpDetectionResult = new DetectionResult();
+        $phpDetectionResult->setType(DetectionType::PHP);
+
+        $this->detectionResultRepositoryMock->expects($this->once())->method('find')->willReturn($phpDetectionResult);
+        $this->detectionResultRepositoryMock->expects($this->once())->method('cleanup');
+
+        $this->dirResultHandler->expects($this->never())->method('handleResult');
+        $this->nginxResultHandler->expects($this->never())->method('handleResult');
+
+        $this->handler->__invoke(new ProcessDetectionResult(new Ulid()));
+
+        $this->assertNull($phpDetectionResult->getProcessedAt());
     }
 }
