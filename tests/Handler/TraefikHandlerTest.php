@@ -93,6 +93,23 @@ class TraefikHandlerTest extends KernelTestCase
         $this->assertSame(['host-probe'], array_keys($this->routers()));
     }
 
+    public function testRecordsADockerResultThatCannotBeRead(): void
+    {
+        $dockerResultId = $this->persist(DetectionType::DOCKER, self::HOST_DIR, [], '2.0.0', new \DateTimeImmutable('+1 minute'));
+        $this->entityManager->getRepository(DetectionResult::class)->find($dockerResultId)->setData('{');
+        $this->entityManager->flush();
+
+        $traefikResultId = $this->process(DetectionType::TRAEFIK, '/', ['routers' => [$this->router('host-probe@docker', ['host-probe.example.com'], ['web'])]]);
+
+        $this->entityManager->clear();
+        $this->assertSame(
+            ['The docker result of "'.self::HOST_DIR.'" is not valid JSON, so its labels are not read'],
+            $this->entityManager->getRepository(DetectionResult::class)->find($traefikResultId)->getProcessingErrors(),
+        );
+        // The host still links the router.
+        $this->assertSame(['host-probe' => [self::HOST_DIR, null, true]], $this->routers());
+    }
+
     public function testHarvester1TraefikResultsAreNotProcessed(): void
     {
         $this->process(DetectionType::TRAEFIK, '/', ['routers' => [$this->router('host-probe@docker', ['host-probe.example.com'], ['web'])]], '1.0.0');

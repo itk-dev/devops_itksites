@@ -55,7 +55,7 @@ readonly class TraefikHandler implements DetectionResultHandlerInterface
         }
 
         $server = $detectionResult->getServer();
-        [$routerSites, $serviceSites, $hostSites] = $this->indexSites($server);
+        [$routerSites, $serviceSites, $hostSites] = $this->indexSites($server, $detectionResult);
 
         $this->traefikRouterRepository->deleteByServer($server);
 
@@ -103,11 +103,12 @@ readonly class TraefikHandler implements DetectionResultHandlerInterface
 
     /**
      * Indexes the sites of the server by the routers and services in the labels
-     * of their containers, and by their domains.
+     * of their containers, and by their domains. A docker result that cannot be
+     * read is recorded on the traefik result, because its routers are not linked.
      *
      * @return array{array<string, array{Installation, string}>, array<string, Installation>, array<string, Installation>}
      */
-    private function indexSites(Server $server): array
+    private function indexSites(Server $server, DetectionResult $traefikResult): array
     {
         $routerSites = [];
         $serviceSites = [];
@@ -132,6 +133,8 @@ readonly class TraefikHandler implements DetectionResultHandlerInterface
                 try {
                     $siteData = \json_decode($siteResult->getData(), false, 512, JSON_THROW_ON_ERROR);
                 } catch (\JsonException) {
+                    $traefikResult->addProcessingError(sprintf('The docker result of "%s" is not valid JSON, so its labels are not read', $site->getRootDir()));
+
                     continue;
                 }
 
