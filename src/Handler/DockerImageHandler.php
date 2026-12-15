@@ -83,8 +83,10 @@ readonly class DockerImageHandler implements DetectionResultHandlerInterface
 
     public function supports(DetectionResult $detectionResult): bool
     {
+        // The 2.x format is the 1.x format without the packages, audit, drupal
+        // and symfony keys. Harvester 2.x sends those as separate results.
         return DetectionType::DOCKER === $detectionResult->getType()
-            && 1 === $detectionResult->getHarvesterMajorVersion();
+            && in_array($detectionResult->getHarvesterMajorVersion(), [1, 2], true);
     }
 
     private function getPhpVersionFromContainers(array $containers): string
