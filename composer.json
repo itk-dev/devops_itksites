@@ -103,7 +103,7 @@
     "conflict": {
         "symfony/symfony": "*"
     },
-    "minimum-stability": "dev",
+    "minimum-stability": "stable",
     "prefer-stable": true,
     "autoload": {
         "psr-4": {
@@ -143,7 +143,7 @@
         },
         "symfony": {
             "allow-contrib": false,
-            "require": "8.1.*"
+            "require": "8.2.*"
         }
     },
     "scripts": {
