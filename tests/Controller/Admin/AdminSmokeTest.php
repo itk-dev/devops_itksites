@@ -21,6 +21,7 @@ use App\Controller\Admin\ServerCrudController;
 use App\Controller\Admin\ServiceCertificateCrudController;
 use App\Controller\Admin\SiteCrudController;
 use App\Entity\Advisory;
+use App\Entity\DetectionResult;
 use App\Entity\Installation;
 use App\Entity\Module;
 use App\Entity\ModuleVersion;
@@ -34,6 +35,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Hautelook\AliceBundle\PhpUnit\RefreshDatabaseTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 class AdminSmokeTest extends WebTestCase
 {
@@ -121,7 +123,7 @@ class AdminSmokeTest extends WebTestCase
         // A reboot between requests drops the rows created above.
         $client->disableReboot();
 
-        foreach (['DESC' => true, 'ASC' => false] as $direction => $linkedFirst) {
+        foreach (['DESC', 'ASC'] as $direction) {
             $url = static::getContainer()->get(AdminUrlGenerator::class)
                 ->setController($controllerClass)
                 ->setAction(Crud::PAGE_INDEX)
@@ -131,8 +133,13 @@ class AdminSmokeTest extends WebTestCase
             $crawler = $client->request('GET', $url);
 
             $this->assertResponseIsSuccessful();
-            $firstId = $crawler->filter('tbody tr[data-id]')->first()->attr('data-id');
-            $this->assertSame($linkedFirst, $linkedId === $firstId, $direction);
+            // A row without advisories has no badge.
+            $counts = $crawler->filter('tbody tr[data-id]')->each(
+                static fn (Crawler $row): int => $row->filter('.badge-danger')->count() > 0 ? (int) $row->filter('.badge-danger')->text() : 0
+            );
+            $sorted = $counts;
+            'DESC' === $direction ? rsort($sorted) : sort($sorted);
+            $this->assertSame($sorted, $counts, $direction);
         }
         $this->assertSelectorTextContains('tr[data-id="'.$linkedId.'"] .badge-danger', '1');
 
@@ -187,6 +194,32 @@ class AdminSmokeTest extends WebTestCase
         yield 'PackageVersion' => [PackageVersionCrudController::class, 3, 1];
     }
 
+    public function testDetectionResultDetailShowsErrorMessageInFull(): void
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $client->loginUser($entityManager->getRepository(User::class)->findOneBy([]));
+
+        $result = $entityManager->getRepository(DetectionResult::class)->findOneBy([]);
+        $message = "In CooldownPolicyConfig.php line 117:\n  bower-asset/jquery 4.0.0 has no published-time";
+        $result->setErrors([['source' => 'composer', 'message' => $message, 'container' => 'phpfpm', 'command' => 'composer outdated --all --format=json', 'exitCode' => 1]]);
+        $entityManager->flush();
+
+        $url = static::getContainer()->get(AdminUrlGenerator::class)
+            ->setController(DetectionResultCrudController::class)
+            ->setAction(Crud::PAGE_DETAIL)
+            ->setEntityId($result->getId())
+            ->generateUrl();
+
+        $client->request('GET', $url);
+
+        $this->assertResponseIsSuccessful();
+        // The message keeps its line breaks instead of showing a JSON-escaped "\n".
+        $this->assertSelectorTextContains('pre', 'has no published-time');
+        $this->assertStringContainsString($message, $client->getCrawler()->filter('pre')->text(null, false));
+        $this->assertSelectorTextContains('li code', 'composer outdated --all --format=json');
+    }
+
     public function testDockerImagesFilterByRegistry(): void
     {
         $client = static::createClient();
@@ -208,9 +241,10 @@ class AdminSmokeTest extends WebTestCase
         $crawler = $client->request('GET', $url);
 
         $this->assertResponseIsSuccessful();
-        $rows = $crawler->filter('tbody tr[data-id]');
-        $this->assertCount(1, $rows);
-        $this->assertStringContainsString('probe-project', $rows->text());
+        // The fixtures hold ghcr.io images too.
+        $rows = implode("\n", $crawler->filter('tbody tr[data-id]')->each(static fn (Crawler $row): string => $row->text()));
+        $this->assertStringContainsString('probe-project', $rows);
+        $this->assertStringNotContainsString('probe-itkdev', $rows);
     }
 
     /**

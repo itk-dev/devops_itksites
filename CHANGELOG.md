@@ -7,15 +7,74 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- [#164](https://github.com/itk-dev/devops_itksites/pull/164)
-  Clear two Doctrine deprecations: pass `SortDirection` to `orderBy()`, and
-  run migrations without a transaction, which MariaDB never honoured
-
 - [#112](https://github.com/itk-dev/devops_itksites/pull/112)
   Accept deploy reports from the deployment pipeline, so sites deployed from a
   prebuilt artifact get the repository and tag the harvester cannot detect.
   Installations now record whether they are a git working copy or a release
   artifact
+- [#183](https://github.com/itk-dev/devops_itksites/pull/183)
+  Move the agent instructions from `CLAUDE.md` to `AGENTS.md`, and update
+  Symfony AI Mate to 0.15
+- [#182](https://github.com/itk-dev/devops_itksites/pull/182)
+  Replace the deprecated multi-role access control rule, and let PHPStan
+  report the use of deprecated code
+- [#181](https://github.com/itk-dev/devops_itksites/pull/181)
+  Update the Symfony Flex recipes, and replace the deprecated
+  `RedirectController` route
+- [#180](https://github.com/itk-dev/devops_itksites/pull/180)
+  Apply the new Rector rules
+- [#179](https://github.com/itk-dev/devops_itksites/pull/179)
+  Update Symfony to 8.2 and the other dependencies to the latest minor
+  versions, and fix the security advisories in EasyAdmin, API Platform,
+  Symfony and Twig
+- [#178](https://github.com/itk-dev/devops_itksites/pull/178)
+  Add the packages that the code uses directly to `composer.json`
+- [#177](https://github.com/itk-dev/devops_itksites/pull/177)
+  Accept the `php` and `composer` results of harvester 2.x, and keep the
+  `docker`, `drupal` and `symfony` results of harvester 2.x without
+  processing them. A result is processed when a handler for its format is
+  added
+
+## [1.21.0] - 2026-11-04
+
+- [#175](https://github.com/itk-dev/devops_itksites/pull/175)
+  Store long advisory constraints, titles and links in full, so one long
+  advisory no longer blocks the others, and mark detection results with the
+  advisories they could not store
+- [#174](https://github.com/itk-dev/devops_itksites/pull/174)
+  Show detection result errors and warnings as readable messages instead of
+  JSON, so long messages are no longer cut off
+
+## [1.20.0] - 2026-11-04
+
+- [#172](https://github.com/itk-dev/devops_itksites/pull/172)
+  Store the harvester version, errors and warnings sent with detection
+  results, and show them on detection results in the admin
+
+## [1.19.0] - 2026-10-26
+
+- [#170](https://github.com/itk-dev/devops_itksites/pull/170)
+  Update the docker compose files from the itkdev-docker templates, which
+  use the maintained `nginx/nginx-unprivileged` image
+- [#169](https://github.com/itk-dev/devops_itksites/pull/169)
+  Mark advisories as not affected per git repo, so they stop counting towards
+  a site's advisories, and sort sites by their open advisories
+- [#168](https://github.com/itk-dev/devops_itksites/pull/168)
+  Rewrite the fixtures to cover all content with made-up data shaped like
+  production
+- [#167](https://github.com/itk-dev/devops_itksites/pull/167)
+  Let the latest dir result decide which sites exist, so replays no longer
+  revive removed sites or delete live ones, and purge detection results not
+  seen for 30 days every night
+- [#166](https://github.com/itk-dev/devops_itksites/pull/166)
+  Update EasyAdmin to 5.7, which adds the UI Kit at `/admin/_ea_ui_kit` in
+  debug mode
+- [#165](https://github.com/itk-dev/devops_itksites/pull/165)
+  Update Composer packages, including `symfony/expression-language` for
+  CVE-2026-109449
+- [#164](https://github.com/itk-dev/devops_itksites/pull/164)
+  Clear two Doctrine deprecations: pass `SortDirection` to `orderBy()`, and
+  run migrations without a transaction, which MariaDB never honoured
 
 ## [1.18.0] - 2026-10-19
 
@@ -449,7 +508,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.0] - 2022-09-15
 
-[Unreleased]: https://github.com/itk-dev/devops_itksites/compare/1.18.0...HEAD
+[Unreleased]: https://github.com/itk-dev/devops_itksites/compare/1.21.0...HEAD
+[1.21.0]: https://github.com/itk-dev/devops_itksites/compare/1.20.0...1.21.0
+[1.20.0]: https://github.com/itk-dev/devops_itksites/compare/1.19.0...1.20.0
+[1.19.0]: https://github.com/itk-dev/devops_itksites/compare/1.18.0...1.19.0
 [1.18.0]: https://github.com/itk-dev/devops_itksites/compare/1.17.0...1.18.0
 [1.17.0]: https://github.com/itk-dev/devops_itksites/compare/1.16.0...1.17.0
 [1.16.0]: https://github.com/itk-dev/devops_itksites/compare/1.15.1...1.16.0

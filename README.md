@@ -6,7 +6,7 @@
 [![Codecov](https://img.shields.io/codecov/c/github/itk-dev/devops_itksites?style=flat-square&logo=codecov)](https://codecov.io/gh/itk-dev/devops_itksites)
 [![GitHub last commit](https://img.shields.io/github/last-commit/itk-dev/devops_itksites?style=flat-square)](https://github.com/itk-dev/devops_itksites/commits/develop/)
 [![GitHub License](https://img.shields.io/github/license/itk-dev/devops_itksites?style=flat-square)](https://github.com/itk-dev/devops_itksites/blob/develop/LICENSE)
-[![CLAUDE.md](https://img.shields.io/badge/%F0%9F%A4%96_CLAUDE.md-AI%20ready-8A2BE2?style=flat-square)](https://github.com/itk-dev/devops_itksites/blob/develop/CLAUDE.md)
+[![AGENTS.md](https://img.shields.io/badge/%F0%9F%A4%96_AGENTS.md-AI%20ready-8A2BE2?style=flat-square)](https://github.com/itk-dev/devops_itksites/blob/develop/AGENTS.md)
 
 This is our internal server and site registration tool. It works in tandem with our
 [ITK sites server harvester](https://github.com/itk-dev/devops_itkServerHarvest).
@@ -201,7 +201,7 @@ docker compose exec phpfpm composer queues
 or
 
 ```shell
-docker compose exec phpfpm bin/console messenger:consume async --failure-limit=1 -vvv
+docker compose exec phpfpm bin/console messenger:consume async -vvv
 ```
 
 ### Assets
@@ -230,17 +230,15 @@ docker compose run --rm node yarn coding-standards-check
 
 ### 🤖 AI coding agents
 
-This project includes an [`CLAUDE.md`](CLAUDE.md) file that provides project
-context for Claude Code. The file describes the project architecture,
+This project includes an [`AGENTS.md`](AGENTS.md) file that provides project
+context for AI coding agents. The file describes the project architecture,
 technology stack, development commands, CI/CD setup, and coding conventions.
+
+`CLAUDE.md` contains only `@AGENTS.md`, because Claude Code reads `CLAUDE.md`
+and not `AGENTS.md`. Write project context in `AGENTS.md`.
 
 Tool-specific configuration (permissions, hooks, plugins) lives in `.claude/`
 and is not portable across tools.
-
-> [!NOTE]
-> `agents.md` is a vendor-neutral standard supported by tools such as
-> [OpenCode](https://opencode.ai/) and others. Claude Code doesn't currently support
-> `agents.md`, `CLAUDE.md` should be renamed to a vendor neutral standard when Claude supports it.
 
 #### Claude Code plugins
 
@@ -255,6 +253,7 @@ The following plugins are enabled in `.claude/settings.json`:
 | `security-guidance` | Flags potential security issues (OWASP, injection, etc.)                    | [claude-plugins-official](https://github.com/anthropics/claude-code-plugins) |
 | `playwright`        | Browser automation for debugging and testing the EasyAdmin UI               | [claude-plugins-official](https://github.com/anthropics/claude-code-plugins) |
 | `feature-dev`       | Guided feature development with codebase exploration and architecture focus | [claude-plugins-official](https://github.com/anthropics/claude-code-plugins) |
+| `itkdev-tools`      | ITK Dev workflows, standards and code review                                | [itkdev-marketplace](https://github.com/itk-dev/itkdev-claude-plugins)       |
 
 > **Note:** The `php-lsp` plugin requires [Intelephense](https://intelephense.com/)
 > installed globally: `npm install -g intelephense`. All other plugins work
@@ -276,6 +275,11 @@ Custom skills in `.claude/skills/` provide repeatable task shortcuts:
 | Skill             | Invocation         | Purpose                                               |
 | ----------------- | ------------------ | ----------------------------------------------------- |
 | `update-api-spec` | `/update-api-spec` | Regenerate and stage OpenAPI spec files after changes |
+| `easyadmin`       | Automatic          | EasyAdmin 5 API and patterns (generated)              |
+| `mate-*`          | Automatic          | Symfony AI Mate diagnostics (generated)               |
+
+`easyadmin:ai:update` generates the `easyadmin` skill, and `mate discover`
+generates the `mate-*` skills. Do not edit these skills.
 
 #### Claude Code hooks
 
@@ -284,18 +288,12 @@ Hooks in `.claude/settings.json` run automatically on tool events:
 | Hook           | Trigger        | Purpose                                                |
 | -------------- | -------------- | ------------------------------------------------------ |
 | Docker start   | `SessionStart` | Starts Docker services on session start                |
+| Prerequisites  | `SessionStart` | Warns when `jq` or `intelephense` is missing           |
 | PHP-CS-Fixer   | `PostToolUse`  | Auto-formats PHP files on edit                         |
 | PHPStan        | `PostToolUse`  | Runs static analysis on edited PHP files               |
 | Twig-CS-Fixer  | `PostToolUse`  | Auto-formats Twig templates on edit                    |
 | Composer norm  | `PostToolUse`  | Normalizes `composer.json` on edit                     |
-| Prettier       | `PostToolUse`  | Auto-formats JS, CSS, YAML, and Markdown files on edit |
-| Lock guard     | `PreToolUse`   | Blocks edits to lock files and `.env.local`            |
+| Prettier       | `PostToolUse`  | Auto-formats JS, CSS and YAML files on edit            |
+| Markdownlint   | `PostToolUse`  | Fixes Markdown files on edit                           |
+| Lock guard     | `PreToolUse`   | Blocks edits to lock, generated and local-only files   |
 | Container lint | `Stop`         | Validates Symfony DI container before stopping         |
-
-#### MCP servers
-
-A shared `.mcp.json` provides team-wide MCP server configuration:
-
-| Server     | Purpose                                                                   |
-| ---------- | ------------------------------------------------------------------------- |
-| `context7` | Live documentation lookup for Symfony, Doctrine, API Platform, and others |

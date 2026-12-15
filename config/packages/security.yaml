@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 security:
     # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
     password_hashers:
@@ -53,7 +54,8 @@ security:
     # Note: Only the *first* access control that matches will be used
     access_control:
         - { path: ^/api/docs, roles: PUBLIC_ACCESS }
-        - { path: ^/api, roles: [ROLE_SERVER, ROLE_USER, ROLE_DEPLOYER] }
+        - path: ^/api
+          allow_if: "is_granted('ROLE_SERVER') or is_granted('ROLE_USER') or is_granted('ROLE_DEPLOYER')"
         - { path: ^/admin, roles: ROLE_ADMIN }
         # - { path: ^/profile, roles: ROLE_USER }
 

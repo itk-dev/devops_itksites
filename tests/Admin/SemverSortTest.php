@@ -14,7 +14,7 @@ class SemverSortTest extends KernelTestCase
 {
     public function testRewritesMatchingPropertyToSemverNumeric(): void
     {
-        $qb = $this->makeQb()->orderBy('entity.frameworkVersion', 'DESC');
+        $qb = $this->makeQb()->orderBy('entity.frameworkVersion', \SortDirection::Descending);
 
         SemverSort::apply($qb, 'frameworkVersion');
 
@@ -35,8 +35,8 @@ class SemverSortTest extends KernelTestCase
     public function testLeavesNonMatchingPropertiesUntouched(): void
     {
         $qb = $this->makeQb()
-            ->orderBy('entity.rootDir', 'ASC')
-            ->addOrderBy('entity.frameworkVersion', 'DESC');
+            ->orderBy('entity.rootDir', \SortDirection::Ascending)
+            ->addOrderBy('entity.frameworkVersion', \SortDirection::Descending);
 
         SemverSort::apply($qb, 'frameworkVersion');
 
@@ -50,8 +50,8 @@ class SemverSortTest extends KernelTestCase
     public function testRewritesMultipleListedProperties(): void
     {
         $qb = $this->makeQb()
-            ->orderBy('entity.frameworkVersion', 'DESC')
-            ->addOrderBy('entity.composerVersion', 'ASC');
+            ->orderBy('entity.frameworkVersion', \SortDirection::Descending)
+            ->addOrderBy('entity.composerVersion', \SortDirection::Ascending);
 
         SemverSort::apply($qb, 'frameworkVersion', 'composerVersion');
 

@@ -8,6 +8,7 @@ use App\Message\PersistDetectionResult;
 use App\Message\ProcessDetectionResult;
 use App\Repository\DetectionResultRepository;
 use App\Repository\ServerRepository;
+use App\Types\DetectionType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
@@ -53,11 +54,23 @@ final readonly class PersistDetectionResultHandler
                     new ProcessDetectionResult($id)
                 );
             }
-        // Existing results will only update timestamps
+        // Existing results only take the timestamp and the envelope, which is not part of the hash
         } else {
-            $existingResult->setLastContact($message->receivedAt);
+            $existingResult
+                ->setLastContact($message->receivedAt)
+                ->setHarvesterVersion($result->getHarvesterVersion())
+                ->setErrors($result->getErrors())
+                ->setWarnings($result->getWarnings());
 
             $this->entityManager->flush();
+
+            // Except dir results: they decide which installations exist, so re-apply them to
+            // remove anything recreated since they were first processed (e.g. by a replay).
+            // And results that no handler supported yet: a handler that was added since then processes them.
+            $reprocess = DetectionType::DIRECTORY === $existingResult->getType() || null === $existingResult->getProcessedAt();
+            if ($reprocess && null !== $id = $existingResult->getId()) {
+                $this->messageBus->dispatch(new ProcessDetectionResult($id));
+            }
         }
 
         $this->entityManager->clear();

@@ -61,7 +61,9 @@ readonly class DockerImageHandler implements DetectionResultHandlerInterface
                     $this->packageVersionFactory->setPackageVersions($site->getInstallation(), $container->packages->installed);
                 }
                 if (isset($container->audit) && is_object($container->audit)) {
-                    $this->advisoryFactory->setAdvisories($site->getInstallation(), $container->audit);
+                    foreach ($this->advisoryFactory->setAdvisories($site->getInstallation(), $container->audit) as $skipped) {
+                        $detectionResult->addProcessingError($skipped);
+                    }
                 }
                 if (isset($container->drupal) && is_object($container->drupal)) {
                     $this->moduleVersionFactory->setModuleVersions($site->getInstallation(), $container->drupal);
@@ -79,9 +81,10 @@ readonly class DockerImageHandler implements DetectionResultHandlerInterface
         }
     }
 
-    public function supportsType(string $type): bool
+    public function supports(DetectionResult $detectionResult): bool
     {
-        return DetectionType::DOCKER === $type;
+        return DetectionType::DOCKER === $detectionResult->getType()
+            && 1 === $detectionResult->getHarvesterMajorVersion();
     }
 
     private function getPhpVersionFromContainers(array $containers): string

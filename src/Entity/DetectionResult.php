@@ -58,7 +58,7 @@ class DetectionResult extends AbstractBaseEntity implements \Stringable
     #[ApiProperty(
         description: 'The type of detection result, determines which handler processes the data',
         example: DetectionType::NGINX,
-        schema: ['enum' => [DetectionType::DIRECTORY, DetectionType::DOCKER, DetectionType::DRUPAL, DetectionType::GIT, DetectionType::NGINX, DetectionType::SYMFONY]],
+        schema: ['enum' => [DetectionType::COMPOSER, DetectionType::DIRECTORY, DetectionType::DOCKER, DetectionType::DRUPAL, DetectionType::GIT, DetectionType::NGINX, DetectionType::PHP, DetectionType::SYMFONY]],
     )]
     private string $type = '';
 
@@ -81,6 +81,46 @@ class DetectionResult extends AbstractBaseEntity implements \Stringable
         example: '{"packages":{"symfony/framework-bundle":{"version":"7.2.1"}}}',
     )]
     private string $data = '';
+
+    #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
+    #[Groups(['write'])]
+    #[ApiProperty(
+        description: 'Version of the harvester that sent the result. Absent in results from the TypeScript harvester.',
+        example: '1.0.0',
+    )]
+    private ?string $harvesterVersion = null;
+
+    /** @var list<array<string, mixed>> */
+    #[ORM\Column(type: Types::JSON)]
+    #[Groups(['write'])]
+    #[ApiProperty(
+        description: 'What failed while collecting this finding. Each error has a source and message, and optionally container, command and exitCode.',
+        example: [['source' => 'composer', 'message' => 'composer: not found', 'container' => 'phpfpm', 'command' => 'composer audit --format=json', 'exitCode' => 127]],
+    )]
+    private array $errors = [];
+
+    /** @var list<array<string, mixed>> */
+    #[ORM\Column(type: Types::JSON)]
+    #[Groups(['write'])]
+    #[ApiProperty(
+        description: 'What looked wrong about this finding without stopping its collection. Each warning has a source and message.',
+        example: [['source' => 'docker', 'message' => 'No service of the Compose site has a container']],
+    )]
+    private array $warnings = [];
+
+    /**
+     * Why parts of the result could not be processed, e.g. advisories that were skipped. Set by ITKsites, not the harvester.
+     *
+     * @var list<string>
+     */
+    #[ORM\Column(type: Types::JSON)]
+    private array $processingErrors = [];
+
+    /**
+     * When a handler last processed the result. Null when no handler supports its type and format yet.
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $processedAt = null;
 
     #[ORM\Column(type: Types::STRING, length: 255, unique: true)]
     private string $hash;
@@ -149,6 +189,87 @@ class DetectionResult extends AbstractBaseEntity implements \Stringable
     public function setData(string $data): self
     {
         $this->data = $data;
+
+        return $this;
+    }
+
+    public function getHarvesterVersion(): ?string
+    {
+        return $this->harvesterVersion;
+    }
+
+    public function setHarvesterVersion(?string $harvesterVersion): self
+    {
+        $this->harvesterVersion = $harvesterVersion;
+
+        return $this;
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function getErrors(): array
+    {
+        return $this->errors;
+    }
+
+    /** @param list<array<string, mixed>> $errors */
+    public function setErrors(array $errors): self
+    {
+        $this->errors = $errors;
+
+        return $this;
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function getWarnings(): array
+    {
+        return $this->warnings;
+    }
+
+    /** @param list<array<string, mixed>> $warnings */
+    public function setWarnings(array $warnings): self
+    {
+        $this->warnings = $warnings;
+
+        return $this;
+    }
+
+    /** @return list<string> */
+    public function getProcessingErrors(): array
+    {
+        return $this->processingErrors;
+    }
+
+    /** @param list<string> $processingErrors */
+    public function setProcessingErrors(array $processingErrors): self
+    {
+        $this->processingErrors = $processingErrors;
+
+        return $this;
+    }
+
+    public function addProcessingError(string $processingError): self
+    {
+        $this->processingErrors[] = $processingError;
+
+        return $this;
+    }
+
+    /**
+     * The major version of the harvester. Results without a version come from the TypeScript harvester, which sends the 1.x format.
+     */
+    public function getHarvesterMajorVersion(): int
+    {
+        return null === $this->harvesterVersion ? 1 : (int) $this->harvesterVersion;
+    }
+
+    public function getProcessedAt(): ?\DateTimeImmutable
+    {
+        return $this->processedAt;
+    }
+
+    public function setProcessedAt(?\DateTimeImmutable $processedAt): self
+    {
+        $this->processedAt = $processedAt;
 
         return $this;
     }

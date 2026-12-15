@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 # see https://symfony.com/doc/current/reference/configuration/framework.html
 framework:
     secret: '%env(APP_SECRET)%'
@@ -6,9 +7,6 @@ framework:
 
     # Note that the session will be started ONLY if you read or write from it.
     session: true
-
-    router:
-        default_uri: '%env(string:DEFAULT_URI)%'
 
     #esi: true
     #fragments: true
@@ -36,5 +34,3 @@ framework:
 when@test:
     framework:
         test: true
-        session:
-            storage_factory_id: session.storage.factory.mock_file

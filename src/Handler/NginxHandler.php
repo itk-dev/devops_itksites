@@ -56,8 +56,8 @@ readonly class NginxHandler implements DetectionResultHandlerInterface
         }
     }
 
-    public function supportsType(string $type): bool
+    public function supports(DetectionResult $detectionResult): bool
     {
-        return DetectionType::NGINX === $type;
+        return DetectionType::NGINX === $detectionResult->getType();
     }
 }

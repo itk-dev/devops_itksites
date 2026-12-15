@@ -1,3 +1,6 @@
+includes:
+    - phpstan-baseline.neon
+
 parameters:
     level: 6
     # Require a reason on every @phpstan-ignore so the next reader knows
@@ -23,4 +26,3 @@ parameters:
                 - src/Entity/
                 - src/Form/
                 - src/Service/
-                - src/Handler/
