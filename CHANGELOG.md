@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#178](https://github.com/itk-dev/devops_itksites/pull/178)
+  Add the packages that the code uses directly to `composer.json`
 - [#177](https://github.com/itk-dev/devops_itksites/pull/177)
   Accept the `php` and `composer` results of harvester 2.x, and keep the
   `docker`, `drupal` and `symfony` results of harvester 2.x without
