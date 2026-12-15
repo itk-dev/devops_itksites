@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Admin\Field\DomainField;
+use App\Admin\Field\ExposureField;
 use App\Admin\Field\ServerTypeField;
 use App\Admin\Field\SiteTypeField;
+use App\Admin\Field\TraefikRoutersField;
 use App\Entity\Domain;
 use App\Form\Type\Admin\HostingProviderFilter;
 use App\Form\Type\Admin\ServerTypeFilter;
@@ -51,6 +53,7 @@ class DomainCrudController extends AbstractCrudController
     public function configureFields(string $pageName): iterable
     {
         yield DomainField::new('address')->setColumns(12);
+        yield ExposureField::new('public', 'Exposure')->onlyOnIndex();
         yield SiteTypeField::new('site.type')->hideOnIndex();
         yield AssociationField::new('site')->hideOnIndex();
         yield ServerTypeField::new('server.type')->setLabel('Type')->setSortable(true);
@@ -58,6 +61,7 @@ class DomainCrudController extends AbstractCrudController
         yield AssociationField::new('detectionResult')->hideOnIndex();
         yield DateTimeField::new('createdAt')->hideOnIndex();
         yield DateTimeField::new('detectionResult.lastContact')->hideOnIndex();
+        yield TraefikRoutersField::new('traefikRouters', 'Traefik routes')->onlyOnDetail();
     }
 
     #[\Override]
