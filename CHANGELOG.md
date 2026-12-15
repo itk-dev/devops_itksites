@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Accept deploy reports from the deployment pipeline, so sites deployed from a
   prebuilt artifact get the repository and tag the harvester cannot detect.
   Installations now record whether they are a git working copy or a release
-  artifact
+  artifact. A deploy report that cannot be applied yet is kept, and the next
+  identical report applies it
 - [#183](https://github.com/itk-dev/devops_itksites/pull/183)
   Move the agent instructions from `CLAUDE.md` to `AGENTS.md`, and update
   Symfony AI Mate to 0.15
