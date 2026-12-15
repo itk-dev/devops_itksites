@@ -20,7 +20,6 @@ use App\Controller\Admin\PackageVersionCrudController;
 use App\Controller\Admin\ServerCrudController;
 use App\Controller\Admin\ServiceCertificateCrudController;
 use App\Controller\Admin\SiteCrudController;
-use App\Controller\Admin\TraefikRouterCrudController;
 use App\Entity\Advisory;
 use App\Entity\DetectionResult;
 use App\Entity\Installation;
@@ -323,7 +322,6 @@ class AdminSmokeTest extends WebTestCase
         yield 'Server' => [ServerCrudController::class];
         yield 'ServiceCertificate' => [ServiceCertificateCrudController::class];
         yield 'Site' => [SiteCrudController::class];
-        yield 'TraefikRouter' => [TraefikRouterCrudController::class];
     }
 
     /**
