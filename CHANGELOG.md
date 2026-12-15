@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#179](https://github.com/itk-dev/devops_itksites/pull/179)
+  Update Symfony to 8.2 and the other dependencies to the latest minor
+  versions, and fix the security advisories in EasyAdmin, API Platform,
+  Symfony and Twig
 - [#178](https://github.com/itk-dev/devops_itksites/pull/178)
   Add the packages that the code uses directly to `composer.json`
 - [#177](https://github.com/itk-dev/devops_itksites/pull/177)
