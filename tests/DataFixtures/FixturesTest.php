@@ -18,6 +18,7 @@ use App\Entity\SecurityContract;
 use App\Entity\Server;
 use App\Entity\ServiceCertificate;
 use App\Entity\Site;
+use App\Entity\TraefikRouter;
 use App\Entity\User;
 use App\Message\ProcessDetectionResult;
 use App\MessageHandler\ProcessDetectionResultHandler;
@@ -255,10 +256,22 @@ class FixturesTest extends KernelTestCase
                 'domains' => $sorted($names(array_map(static fn (Domain $domain): string => $domain->getAddress(), $site->getDomains()->toArray()))),
             ];
         }
+        $routers = [];
+        foreach ($this->entityManager->getRepository(TraefikRouter::class)->findAll() as $router) {
+            $routers[$router->getServer()->getName().' '.$router] = [
+                'installation' => $router->getInstallation()?->getRootDir(),
+                'container' => $router->getContainer(),
+                'hosts' => $router->getHosts(),
+                'entryPoints' => $router->getEntryPoints(),
+                'public' => $router->isPublic(),
+                'service' => $router->getService(),
+            ];
+        }
         ksort($installations);
         ksort($sites);
+        ksort($routers);
 
-        return ['installations' => $installations, 'sites' => $sites];
+        return ['installations' => $installations, 'sites' => $sites, 'routers' => $routers];
     }
 
     /**
