@@ -1,0 +1,11 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '''
+				#^Access to constant on deprecated class App\\Entity\\ServiceCertificate\:
+				Service certificates are no longer maintained here\. The entity is
+				            kept so the table and its rows survive; do not add new usages\.$#
+			'''
+			identifier: classConstant.deprecatedClass
+			count: 1
+			path: src/Serializer/Normalizer/CustomNormalizer.php
