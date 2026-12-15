@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#187](https://github.com/itk-dev/devops_itksites/pull/187)
+  Process the `traefik` results of harvester 2.x. Show the routes of a server
+  on the server page, and the routes of a site on the site and installation
+  pages. A `dir` result no longer deletes the `traefik` result of its server
 - [#186](https://github.com/itk-dev/devops_itksites/pull/186)
   Process the `docker`, `drupal`, `symfony`, `composer` and `php` results of
   harvester 2.x. The results of harvester 1.x are processed as before
