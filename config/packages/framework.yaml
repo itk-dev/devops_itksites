@@ -8,9 +8,6 @@ framework:
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 
-    router:
-        default_uri: '%env(string:DEFAULT_URI)%'
-
     #esi: true
     #fragments: true
 
