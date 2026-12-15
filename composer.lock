@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0d217801b928bd87012768e6cc31c9f4",
+    "content-hash": "84815ba53f4018e0275009f2c18cbf9f",
     "packages": [
         {
             "name": "api-platform/core",
@@ -14070,26 +14070,27 @@
         },
         {
             "name": "symfony/ai-mate",
-            "version": "v0.13.0",
+            "version": "v0.15.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/ai-mate.git",
-                "reference": "b67c4fe1a4f27452d1a8cb6df4ffceeff1bbfe09"
+                "reference": "0920fc01cbc9667804cfdb530b677a4df217c26a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/ai-mate/zipball/b67c4fe1a4f27452d1a8cb6df4ffceeff1bbfe09",
-                "reference": "b67c4fe1a4f27452d1a8cb6df4ffceeff1bbfe09",
+                "url": "https://api.github.com/repos/symfony/ai-mate/zipball/0920fc01cbc9667804cfdb530b677a4df217c26a",
+                "reference": "0920fc01cbc9667804cfdb530b677a4df217c26a",
                 "shasum": ""
             },
             "require": {
                 "php": ">=8.2",
                 "psr/container": "^1.1|^2.0",
                 "psr/log": "^2.0|^3.0",
-                "symfony/ai-mate-composer-plugin": "^0.13",
+                "symfony/ai-mate-composer-plugin": "^0.15",
                 "symfony/config": "^5.4|^6.4|^7.3|^8.0",
                 "symfony/console": "^5.4|^6.4|^7.3|^8.0",
                 "symfony/dependency-injection": "^5.4|^6.4|^7.3|^8.0",
+                "symfony/dotenv": "^5.4|^6.4|^7.3|^8.0",
                 "symfony/filesystem": "^5.4|^6.4|^7.3|^8.0",
                 "symfony/finder": "^5.4|^6.4|^7.3|^8.0",
                 "symfony/process": "^5.4|^6.4|^7.3|^8.0"
@@ -14100,8 +14101,7 @@
                 "phpstan/phpstan": "^2.1",
                 "phpstan/phpstan-phpunit": "^2.0",
                 "phpstan/phpstan-strict-rules": "^2.0",
-                "phpunit/phpunit": "^11.5.53",
-                "symfony/dotenv": "^5.4|^6.4|^7.3|^8.0"
+                "phpunit/phpunit": "^11.5.53"
             },
             "bin": [
                 "bin/mate"
@@ -14155,7 +14155,7 @@
                 "symfony"
             ],
             "support": {
-                "source": "https://github.com/symfony/ai-mate/tree/v0.13.0"
+                "source": "https://github.com/symfony/ai-mate/tree/v0.15.0"
             },
             "funding": [
                 {
@@ -14175,21 +14175,21 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-08-30T01:03:45+00:00",
-            "published-time": "2026-08-30T09:56:53+00:00"
+            "time": "2026-10-22T23:44:24+00:00",
+            "published-time": "2026-10-23T07:55:25+00:00"
         },
         {
             "name": "symfony/ai-mate-composer-plugin",
-            "version": "v0.13.0",
+            "version": "v0.15.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/ai-mate-composer-plugin.git",
-                "reference": "f60efa2657bad3482a036a9081386fe5e5fc22fc"
+                "reference": "6005a24aa1c81c215e94925b6c45ac9cfb6bda99"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/ai-mate-composer-plugin/zipball/f60efa2657bad3482a036a9081386fe5e5fc22fc",
-                "reference": "f60efa2657bad3482a036a9081386fe5e5fc22fc",
+                "url": "https://api.github.com/repos/symfony/ai-mate-composer-plugin/zipball/6005a24aa1c81c215e94925b6c45ac9cfb6bda99",
+                "reference": "6005a24aa1c81c215e94925b6c45ac9cfb6bda99",
                 "shasum": ""
             },
             "require": {
@@ -14202,7 +14202,7 @@
                 "phpstan/phpstan-phpunit": "^2.0",
                 "phpstan/phpstan-strict-rules": "^2.0",
                 "phpunit/phpunit": "^11.5.53",
-                "symfony/ai-mate": "^0.13"
+                "symfony/ai-mate": "^0.15"
             },
             "type": "composer-plugin",
             "extra": {
@@ -14244,7 +14244,7 @@
                 "mate"
             ],
             "support": {
-                "source": "https://github.com/symfony/ai-mate-composer-plugin/tree/v0.13.0"
+                "source": "https://github.com/symfony/ai-mate-composer-plugin/tree/v0.15.0"
             },
             "funding": [
                 {
@@ -14264,27 +14264,27 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-08-30T01:03:45+00:00",
-            "published-time": "2026-08-30T09:55:20+00:00"
+            "time": "2026-10-22T23:44:24+00:00",
+            "published-time": "2026-10-23T07:55:01+00:00"
         },
         {
             "name": "symfony/ai-monolog-mate-extension",
-            "version": "v0.13.0",
+            "version": "v0.15.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/ai-monolog-mate-extension.git",
-                "reference": "63a86c34d0697d89b6952791bff75a9b3e63139c"
+                "reference": "d85a949ccc537f1a8be2fd2b02a1f0d6a5d5f25b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/ai-monolog-mate-extension/zipball/63a86c34d0697d89b6952791bff75a9b3e63139c",
-                "reference": "63a86c34d0697d89b6952791bff75a9b3e63139c",
+                "url": "https://api.github.com/repos/symfony/ai-monolog-mate-extension/zipball/d85a949ccc537f1a8be2fd2b02a1f0d6a5d5f25b",
+                "reference": "d85a949ccc537f1a8be2fd2b02a1f0d6a5d5f25b",
                 "shasum": ""
             },
             "require": {
                 "monolog/monolog": "^2.0|^3.0",
                 "php": ">=8.2",
-                "symfony/ai-mate": "^0.13"
+                "symfony/ai-mate": "^0.15"
             },
             "require-dev": {
                 "helgesverre/toon": "^3.2.1",
@@ -14344,7 +14344,7 @@
                 "monolog"
             ],
             "support": {
-                "source": "https://github.com/symfony/ai-monolog-mate-extension/tree/v0.13.0"
+                "source": "https://github.com/symfony/ai-monolog-mate-extension/tree/v0.15.0"
             },
             "funding": [
                 {
@@ -14364,26 +14364,26 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-08-30T01:03:45+00:00",
-            "published-time": "2026-08-30T09:56:04+00:00"
+            "time": "2026-10-22T23:44:24+00:00",
+            "published-time": "2026-10-23T07:54:10+00:00"
         },
         {
             "name": "symfony/ai-symfony-mate-extension",
-            "version": "v0.13.0",
+            "version": "v0.15.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/ai-symfony-mate-extension.git",
-                "reference": "4bf378eae0955a512a0109dac2b3c0d981f3d7ed"
+                "reference": "f721459ba45fa5752f3a1229c8611a689f6eba09"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/ai-symfony-mate-extension/zipball/4bf378eae0955a512a0109dac2b3c0d981f3d7ed",
-                "reference": "4bf378eae0955a512a0109dac2b3c0d981f3d7ed",
+                "url": "https://api.github.com/repos/symfony/ai-symfony-mate-extension/zipball/f721459ba45fa5752f3a1229c8611a689f6eba09",
+                "reference": "f721459ba45fa5752f3a1229c8611a689f6eba09",
                 "shasum": ""
             },
             "require": {
                 "php": ">=8.2",
-                "symfony/ai-mate": "^0.13",
+                "symfony/ai-mate": "^0.15",
                 "symfony/dependency-injection": "^7.3|^8.0"
             },
             "require-dev": {
@@ -14393,6 +14393,7 @@
                 "phpstan/phpstan-phpunit": "^2.0",
                 "phpstan/phpstan-strict-rules": "^2.0",
                 "phpunit/phpunit": "^11.5.53",
+                "symfony/dotenv": "^7.3|^8.0",
                 "symfony/http-client": "^7.3|^8.0",
                 "symfony/http-kernel": "^7.3|^8.0",
                 "symfony/mailer": "^7.3|^8.0",
@@ -14403,6 +14404,7 @@
             },
             "suggest": {
                 "doctrine/doctrine-bundle": "Required for Doctrine database profiler formatter",
+                "symfony/dotenv": "Required for the symfony-dotenv-check tool",
                 "symfony/http-kernel": "Required for profiler data access tools",
                 "symfony/mailer": "Required for mailer profiler formatter",
                 "symfony/translation": "Required for translation profiler collector formatter",
@@ -14460,7 +14462,7 @@
                 "symfony"
             ],
             "support": {
-                "source": "https://github.com/symfony/ai-symfony-mate-extension/tree/v0.13.0"
+                "source": "https://github.com/symfony/ai-symfony-mate-extension/tree/v0.15.0"
             },
             "funding": [
                 {
@@ -14480,8 +14482,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-08-30T01:03:45+00:00",
-            "published-time": "2026-08-30T09:56:54+00:00"
+            "time": "2026-10-23T00:19:04+00:00",
+            "published-time": "2026-10-23T07:55:14+00:00"
         },
         {
             "name": "symfony/css-selector",
