@@ -43,7 +43,7 @@ class GitRepoRepository extends ServiceEntityRepository
             ->innerJoin('gt.installations', 'i')
             ->innerJoin('i.packageVersions', 'pv')
             ->innerJoin('pv.advisories', 'a')
-            ->leftJoin(AdvisoryAssessment::class, 'aa', Join::WITH, 'aa.advisoryId = a.advisoryId AND aa.repoProvider = r.provider AND aa.repoOrganization = r.organization AND aa.repoName = r.repo')
+            ->leftJoin(AdvisoryAssessment::class, 'aa', Join::ON, 'aa.advisoryId = a.advisoryId AND aa.repoProvider = r.provider AND aa.repoOrganization = r.organization AND aa.repoName = r.repo')
             ->andWhere('aa.id IS NULL')
             ->groupBy('r.id')
             ->having('COUNT(DISTINCT a.id) > 0')

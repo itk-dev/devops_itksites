@@ -35,8 +35,8 @@ class AdvisoryCountSortTest extends KernelTestCase
     public function testItReplacesTheColumnOrderOfTheDefaultSort(): void
     {
         $qb = $this->queryBuilder()
-            ->addOrderBy('entity.primaryDomain', 'ASC')
-            ->addOrderBy('entity.advisoryCount', 'DESC');
+            ->addOrderBy('entity.primaryDomain', \SortDirection::Ascending)
+            ->addOrderBy('entity.advisoryCount', \SortDirection::Descending);
 
         AdvisoryCountSort::apply($qb, $this->searchDto([], ['advisoryCount' => 'DESC']));
 
@@ -48,7 +48,7 @@ class AdvisoryCountSortTest extends KernelTestCase
 
     public function testTheUrlSortWinsOverTheDefaultSort(): void
     {
-        $qb = $this->queryBuilder()->addOrderBy('entity.advisoryCount', 'DESC');
+        $qb = $this->queryBuilder()->addOrderBy('entity.advisoryCount', \SortDirection::Descending);
 
         AdvisoryCountSort::apply($qb, $this->searchDto(['advisoryCount' => 'ASC'], ['advisoryCount' => 'DESC']));
 
