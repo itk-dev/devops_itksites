@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller\Admin;
 
 use App\Controller\Admin\AdvisoryCrudController;
+use App\Controller\Admin\DrupalReleaseCheckController;
 use App\Controller\Admin\ModuleCrudController;
 use App\Controller\Admin\ModuleVersionCrudController;
 use App\Controller\Admin\PackageCrudController;
@@ -42,6 +43,44 @@ class DrupalReleaseCheckControllerTest extends WebTestCase
             (string) $client->getCrawler()->filter(self::BUTTON)->attr('data-action-confirmation-content'),
         );
         $this->assertStringContainsString('/admin/drupal/check-releases?token=', $this->checkUrl($client));
+        // The fixtures last checked drupal.org on 2026-10-20.
+        $this->assertMatchesRegularExpression(
+            '/^Last checked \d+ days ago\. Check drupal\.org again/',
+            (string) $client->getCrawler()->filter(self::BUTTON)->attr('data-action-confirmation-message'),
+        );
+    }
+
+    public function testAdvisoriesShowWhenDrupalOrgWasLastChecked(): void
+    {
+        $client = $this->loggedInClient();
+
+        $client->request('GET', $this->url(AdvisoryCrudController::class));
+
+        $this->assertMatchesRegularExpression('/drupal\.org last checked \d+ days ago/', $client->getCrawler()->filter('.content-help-message')->text());
+    }
+
+    #[DataProvider('agoProvider')]
+    public function testAgo(?string $then, string $expected): void
+    {
+        $now = new \DateTimeImmutable('2026-12-16 12:00:00');
+
+        $this->assertSame($expected, DrupalReleaseCheckController::ago(null === $then ? null : new \DateTimeImmutable($then), $now));
+    }
+
+    /**
+     * @return iterable<string, array{?string, string}>
+     */
+    public static function agoProvider(): iterable
+    {
+        yield 'never' => [null, 'unknown'];
+        yield 'seconds' => ['2026-12-16 11:59:30', 'just now'];
+        yield 'one minute' => ['2026-12-16 11:59:00', '1 minute ago'];
+        yield 'minutes' => ['2026-12-16 11:15:00', '45 minutes ago'];
+        yield 'one hour' => ['2026-12-16 11:00:00', '1 hour ago'];
+        yield 'hours' => ['2026-12-15 13:00:00', '23 hours ago'];
+        yield 'under two days' => ['2026-12-14 13:00:00', '47 hours ago'];
+        yield 'days' => ['2026-12-13 12:00:00', '3 days ago'];
+        yield 'future' => ['2026-12-16 12:05:00', 'just now'];
     }
 
     /**
