@@ -47,10 +47,9 @@ readonly class ComposerHandler implements DetectionResultHandlerInterface
             $detectionResult->addProcessingError('The result has no package list, so the packages did not change');
         }
 
-        if (isset($container->audit) && is_object($container->audit)) {
-            foreach ($this->advisoryFactory->setAdvisories($installation, $container->audit) as $skipped) {
-                $detectionResult->addProcessingError($skipped);
-            }
+        $audit = isset($container->audit) && is_object($container->audit) ? $container->audit : null;
+        foreach ($this->advisoryFactory->setAdvisories($installation, $audit) as $skipped) {
+            $detectionResult->addProcessingError($skipped);
         }
     }
 

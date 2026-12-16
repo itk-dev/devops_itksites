@@ -45,7 +45,7 @@ class RepoAdvisoryService
     public function buildIndexRows(): array
     {
         $reposWithCount = $this->gitRepoRepository->findReposWithAdvisoryCount();
-        $packageVersionsPerRepo = $this->gitRepoRepository->findPackageVersionsPerRepoWithAdvisories();
+        $installationsPerRepo = $this->gitRepoRepository->findInstallationsPerRepoWithAdvisories();
 
         $ticketsByLeantimeId = [];
         $leantimeError = null;
@@ -57,7 +57,7 @@ class RepoAdvisoryService
 
         $rows = [];
         foreach ($reposWithCount as $entry) {
-            $rows[] = $this->buildRow($entry, $packageVersionsPerRepo, $ticketsByLeantimeId);
+            $rows[] = $this->buildRow($entry, $installationsPerRepo, $ticketsByLeantimeId);
         }
 
         return [
@@ -107,13 +107,13 @@ class RepoAdvisoryService
      * deep-link, and picks the Leantime project id — preferring one with an
      * open ticket, otherwise the first non-empty project id.
      *
-     * @param array{repo: GitRepo, advisoryCount: int}                              $entry                  repo + precomputed advisory count
-     * @param array<string, list<string>>                                           $packageVersionsPerRepo map of repo-id → package version ids that have advisories
-     * @param array<int, array{assigneeName: ?string, createdAt: ?string, id: int}> $ticketsByLeantimeId    open security tickets keyed by Leantime project id
+     * @param array{repo: GitRepo, advisoryCount: int}                              $entry                repo + precomputed advisory count
+     * @param array<string, list<string>>                                           $installationsPerRepo map of repo-id → installation ids that have advisories
+     * @param array<int, array{assigneeName: ?string, createdAt: ?string, id: int}> $ticketsByLeantimeId  open security tickets keyed by Leantime project id
      *
      * @return array<string, mixed> row data ready for the Twig template
      */
-    private function buildRow(array $entry, array $packageVersionsPerRepo, array $ticketsByLeantimeId): array
+    private function buildRow(array $entry, array $installationsPerRepo, array $ticketsByLeantimeId): array
     {
         $repo = $entry['repo'];
         $projects = $this->projectRepository->findByGitRepo($repo);
@@ -137,12 +137,12 @@ class RepoAdvisoryService
         ksort($typesAndVersions);
 
         $repoKey = (string) $repo->getId();
-        $packageVersionIds = $packageVersionsPerRepo[$repoKey] ?? [];
-        $advisoriesUrl = [] === $packageVersionIds ? null : $this->adminUrlGenerator
+        $installationIds = $installationsPerRepo[$repoKey] ?? [];
+        $advisoriesUrl = [] === $installationIds ? null : $this->adminUrlGenerator
             ->unsetAll()
             ->setController(AdvisoryCrudController::class)
             ->setAction(Crud::PAGE_INDEX)
-            ->set('filters', ['packageVersions' => ['comparison' => '=', 'value' => $packageVersionIds]])
+            ->set('filters', ['installations' => ['comparison' => '=', 'value' => $installationIds]])
             ->generateUrl();
 
         $openTicket = null;

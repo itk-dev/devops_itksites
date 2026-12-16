@@ -63,6 +63,13 @@ class Installation extends AbstractHandlerResult implements \Stringable
     #[ORM\ManyToMany(targetEntity: PackageVersion::class, inversedBy: 'installations', cascade: ['persist'])]
     private Collection $packageVersions;
 
+    /**
+     * The advisories of the site: the ones that its composer audit reports, so
+     * the ignores of the project apply, and the drupal.org ones of its versions.
+     */
+    #[ORM\ManyToMany(targetEntity: Advisory::class, inversedBy: 'installations')]
+    private Collection $advisories;
+
     #[ORM\ManyToMany(targetEntity: ModuleVersion::class, inversedBy: 'installations', cascade: ['persist'])]
     private Collection $moduleVersions;
 
@@ -81,6 +88,7 @@ class Installation extends AbstractHandlerResult implements \Stringable
     {
         $this->sites = new ArrayCollection();
         $this->packageVersions = new ArrayCollection();
+        $this->advisories = new ArrayCollection();
         $this->moduleVersions = new ArrayCollection();
         $this->dockerImageTags = new ArrayCollection();
         $this->traefikRouters = new ArrayCollection();
@@ -205,6 +213,39 @@ class Installation extends AbstractHandlerResult implements \Stringable
     public function setEol(string $eol): self
     {
         $this->eol = $eol;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Advisory>
+     */
+    public function getAdvisories(): Collection
+    {
+        return $this->advisories;
+    }
+
+    /**
+     * @param iterable<Advisory> $advisories
+     */
+    public function setAdvisories(iterable $advisories): self
+    {
+        $new = [];
+        foreach ($advisories as $advisory) {
+            $new[spl_object_id($advisory)] = $advisory;
+        }
+        foreach ($this->advisories->toArray() as $advisory) {
+            if (!isset($new[spl_object_id($advisory)])) {
+                $this->advisories->removeElement($advisory);
+                $advisory->getInstallations()->removeElement($this);
+            }
+        }
+        foreach ($new as $advisory) {
+            if (!$this->advisories->contains($advisory)) {
+                $this->advisories->add($advisory);
+                $advisory->getInstallations()->add($this);
+            }
+        }
 
         return $this;
     }

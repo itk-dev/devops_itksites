@@ -254,14 +254,7 @@ class Site extends AbstractHandlerResult implements \Stringable
      */
     public function getAdvisories(): Collection
     {
-        $advisories = new ArrayCollection();
-        foreach ($this->installation->getPackageVersions() as $packageVersion) {
-            foreach ($packageVersion->getAdvisories() as $advisory) {
-                $advisories->add($advisory);
-            }
-        }
-
-        return $advisories;
+        return $this->installation->getAdvisories();
     }
 
     public function getAdvisoryCount(): int

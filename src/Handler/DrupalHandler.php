@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Handler;
 
 use App\Entity\DetectionResult;
+use App\Service\AdvisoryFactory;
 use App\Service\InstallationFactory;
 use App\Service\ModuleVersionFactory;
 use App\Service\PackageVersionFactory;
@@ -24,6 +25,7 @@ readonly class DrupalHandler implements DetectionResultHandlerInterface
         private InstallationFactory $installationFactory,
         private PackageVersionFactory $packageVersionFactory,
         private ModuleVersionFactory $moduleVersionFactory,
+        private AdvisoryFactory $advisoryFactory,
     ) {
     }
 
@@ -54,6 +56,9 @@ readonly class DrupalHandler implements DetectionResultHandlerInterface
                     $this->packageVersionFactory->setPackageVersionsFromModules($installation);
                 }
             }
+
+            // No audit here, so only the drupal.org advisories follow the new package versions.
+            $this->advisoryFactory->setAdvisories($installation, null);
         } catch (\JsonException) {
             // @TODO log exceptions
         }

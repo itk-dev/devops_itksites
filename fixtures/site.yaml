@@ -493,6 +493,8 @@ App\Entity\DetectionResult:
 
 App\Entity\Installation:
     installation/shop-stg:
+        # What its composer audit reports, and the drupal.org advisories of its versions.
+        advisories: ["@advisory/twig"]
         detectionResult: "@detection_result/docker-shop-stg"
         type: "symfony"
         frameworkVersion: "6.4.20"
@@ -511,6 +513,7 @@ App\Entity\Installation:
             - addDockerImageTag: ["@docker_image_tag/nginx-1.27-alpine"]
             - addDockerImageTag: ["@docker_image_tag/shop-worker-develop"]
     installation/shop-prod:
+        advisories: ["@advisory/symfony-http-foundation", "@advisory/twig"]
         detectionResult: "@detection_result/docker-shop-prod"
         type: "symfony"
         frameworkVersion: "6.4.10"
@@ -542,6 +545,13 @@ App\Entity\Installation:
             - addDockerImageTag: ["@docker_image_tag/php8.4-fpm-latest"]
             - addDockerImageTag: ["@docker_image_tag/nginx-1.27-alpine"]
     installation/intranet:
+        advisories:
+            [
+                "@advisory/drupal-core-sa",
+                "@advisory/drupal-core-pksa",
+                "@advisory/drupal-webform",
+                "@advisory/league-commonmark",
+            ]
         detectionResult: "@detection_result/docker-intranet"
         type: "drupal"
         frameworkVersion: "10.3.5"
@@ -560,6 +570,7 @@ App\Entity\Installation:
             - addDockerImageTag: ["@docker_image_tag/php8.3-fpm-latest"]
             - addDockerImageTag: ["@docker_image_tag/nginx-1.27-alpine"]
     installation/legacy:
+        advisories: ["@advisory/twig"]
         detectionResult: "@detection_result/symfony-legacy"
         type: "symfony"
         frameworkVersion: "5.4.52"
@@ -573,6 +584,12 @@ App\Entity\Installation:
             - addPackageVersion: ["@package_version/twig-3.8.0"]
             - addPackageVersion: ["@package_version/guzzle-7.9.2"]
     installation/release:
+        advisories:
+            [
+                "@advisory/drupal-core-sa",
+                "@advisory/drupal-core-pksa",
+                "@advisory/drupal-webform",
+            ]
         detectionResult: "@detection_result/drupal-release"
         type: "drupal"
         frameworkVersion: "10.3.5"

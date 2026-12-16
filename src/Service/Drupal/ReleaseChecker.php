@@ -20,7 +20,6 @@ use Doctrine\ORM\EntityManagerInterface;
 class ReleaseChecker
 {
     private const string VENDOR = 'drupal';
-    private const string SOURCE_NAME = 'Drupal';
 
     public function __construct(
         private readonly ReleaseHistoryClient $releaseHistoryClient,
@@ -71,6 +70,13 @@ class ReleaseChecker
             }
         }
 
+        // The sites get the drupal.org advisories of their versions.
+        foreach ($package->getPackageVersions() as $packageVersion) {
+            foreach ($packageVersion->getInstallations() as $installation) {
+                $this->advisoryFactory->setAdvisories($installation, null);
+            }
+        }
+
         $this->entityManager->flush();
     }
 
@@ -105,7 +111,7 @@ class ReleaseChecker
             ->setTitle($securityAdvisory->title)
             ->setLink($securityAdvisory->url)
             ->setReportedAt($securityAdvisory->created)
-            ->setSources([['name' => self::SOURCE_NAME, 'remoteId' => $securityAdvisory->advisoryId]]);
+            ->setSources([['name' => Advisory::DRUPAL_SOURCE, 'remoteId' => $securityAdvisory->advisoryId]]);
         if (null !== $securityAdvisory->cve) {
             $advisory->setCve($securityAdvisory->cve);
         }
