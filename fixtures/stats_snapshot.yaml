@@ -1,0 +1,47 @@
+# Daily dashboard numbers for the trends. The numbers are made up. The days
+# are relative, so the trends always have data, and today is left to the
+# scheduled snapshot.
+
+App\Entity\StatsSnapshot:
+    stats_snapshot/3_days_ago:
+        __construct: ['<(new DateTimeImmutable("-3 days midnight"))>']
+        metrics:
+            sitesWithAdvisories: 4
+            repositoriesToUpgrade: 3
+            drupalInsecureInstallations: 1
+            abandonedPackageInstallations: 1
+            sitesOnEndedPhp: 2
+            serversOnEndedSystem: 1
+            servers: 3
+            installations: 5
+            sites: 6
+            domains: 6
+            advisories: 5
+    stats_snapshot/2_days_ago:
+        __construct: ['<(new DateTimeImmutable("-2 days midnight"))>']
+        metrics:
+            sitesWithAdvisories: 3
+            repositoriesToUpgrade: 3
+            drupalInsecureInstallations: 1
+            abandonedPackageInstallations: 1
+            sitesOnEndedPhp: 1
+            serversOnEndedSystem: 1
+            servers: 3
+            installations: 5
+            sites: 6
+            domains: 6
+            advisories: 6
+    stats_snapshot/yesterday:
+        __construct: ['<(new DateTimeImmutable("yesterday"))>']
+        metrics:
+            sitesWithAdvisories: 2
+            repositoriesToUpgrade: 2
+            drupalInsecureInstallations: 0
+            abandonedPackageInstallations: 1
+            sitesOnEndedPhp: 1
+            serversOnEndedSystem: 0
+            servers: 4
+            installations: 6
+            sites: 7
+            domains: 7
+            advisories: 6

@@ -16,6 +16,7 @@ use App\Entity\Site;
 use App\Repository\GitRepoRepository;
 use App\Repository\SecurityContractRepository;
 use App\Repository\SiteRepository;
+use App\Repository\StatsSnapshotRepository;
 use App\Types\SystemType;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -57,6 +58,7 @@ final readonly class DashboardStats
         private SiteRepository $siteRepository,
         private SecurityContractRepository $securityContractRepository,
         private GitRepoRepository $gitRepoRepository,
+        private StatsSnapshotRepository $statsSnapshotRepository,
     ) {
     }
 
@@ -71,6 +73,65 @@ final readonly class DashboardStats
         }
 
         return $counts;
+    }
+
+    /**
+     * The numbers that a daily snapshot stores, for the trends.
+     *
+     * The keys are stored, so do not rename them. The dashboard template
+     * holds the labels.
+     *
+     * @return array<string, int>
+     */
+    public function metrics(): array
+    {
+        $now = new \DateTimeImmutable();
+        $ended = static fn (array $rows, string $count): int => array_sum(array_map(
+            static fn (array $row): int => null !== $row['eol'] && $row['eol'] < $now ? $row[$count] : 0,
+            $rows,
+        ));
+
+        return [
+            'sitesWithAdvisories' => $this->sitesWithAdvisories(),
+            'repositoriesToUpgrade' => count($this->repositoriesToUpgrade()),
+            'drupalInsecureInstallations' => $this->drupalInsecureInstallations(),
+            'abandonedPackageInstallations' => $this->abandonedPackageInstallations(),
+            'sitesOnEndedPhp' => $ended($this->phpVersions(), 'sites'),
+            'serversOnEndedSystem' => $ended($this->serverSystems(), 'servers'),
+            ...$this->counts(),
+        ];
+    }
+
+    /**
+     * Each metric over the last $days days, with the value of today from the
+     * live numbers, and the change since the oldest snapshot in the last
+     * $changeDays days. The change is null when no such snapshot exists.
+     *
+     * @return array<string, array{series: array<string, int>, now: int, change: ?int}>
+     */
+    public function trends(int $days = 90, int $changeDays = 30): array
+    {
+        $today = new \DateTimeImmutable('today');
+        $changeSince = $today->modify(sprintf('-%d days', $changeDays))->format('Y-m-d');
+        $snapshots = $this->statsSnapshotRepository->findSeriesSince($today->modify(sprintf('-%d days', $days)));
+
+        $trends = [];
+        foreach ($this->metrics() as $metric => $now) {
+            $series = $snapshots[$metric] ?? [];
+            $series[$today->format('Y-m-d')] = $now;
+
+            $then = null;
+            foreach ($series as $day => $value) {
+                if ($day >= $changeSince) {
+                    $then = $value;
+                    break;
+                }
+            }
+
+            $trends[$metric] = ['series' => $series, 'now' => $now, 'change' => count($series) > 1 && null !== $then ? $now - $then : null];
+        }
+
+        return $trends;
     }
 
     public function sitesWithAdvisories(): int
