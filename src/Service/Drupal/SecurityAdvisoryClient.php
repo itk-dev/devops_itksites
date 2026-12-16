@@ -6,12 +6,11 @@ namespace App\Service\Drupal;
 
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
-use Symfony\Contracts\Cache\CacheInterface;
-use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Fetches a project's security advisories from the drupal.org api-d7.
+ * Nothing is cached: each check must see a new advisory at once.
  */
 class SecurityAdvisoryClient
 {
@@ -22,17 +21,9 @@ class SecurityAdvisoryClient
     // 50 nodes per page; core has 3 pages of SAs.
     private const int MAX_PAGES = 10;
 
-    private const string NID_CACHE_KEY_PATTERN = 'project_nid.%s';
-    private const string SA_CACHE_KEY_PATTERN = 'security_advisories.%s';
-    private const int NID_TTL = 30 * 86400;
-    private const int NOT_A_PROJECT_TTL = 86400;
-    private const int SA_TTL = 12 * 3600;
-
     public function __construct(
         #[Target('drupal_org.client')]
         private readonly HttpClientInterface $drupalOrgClient,
-        #[Target('cache.drupal_org')]
-        private readonly CacheInterface $cache,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -47,19 +38,15 @@ class SecurityAdvisoryClient
             return [];
         }
 
-        return $this->cache->get(sprintf(self::SA_CACHE_KEY_PATTERN, $nid), function (ItemInterface $item) use ($nid): array {
-            $item->expiresAfter(self::SA_TTL);
-
-            $advisories = [];
-            foreach ($this->nodes(['type' => self::SA_TYPE, 'field_project' => $nid]) as $node) {
-                $advisory = $this->parse($node);
-                if (null !== $advisory) {
-                    $advisories[] = $advisory;
-                }
+        $advisories = [];
+        foreach ($this->nodes(['type' => self::SA_TYPE, 'field_project' => $nid]) as $node) {
+            $advisory = $this->parse($node);
+            if (null !== $advisory) {
+                $advisories[] = $advisory;
             }
+        }
 
-            return $advisories;
-        });
+        return $advisories;
     }
 
     /**
@@ -67,21 +54,14 @@ class SecurityAdvisoryClient
      */
     private function findProjectNid(string $project): ?string
     {
-        return $this->cache->get(sprintf(self::NID_CACHE_KEY_PATTERN, $project), function (ItemInterface $item) use ($project): ?string {
-            $nid = null;
-            foreach ($this->page(['field_project_machine_name' => $project])['list'] as $node) {
-                if (str_starts_with((string) ($node['type'] ?? ''), self::PROJECT_TYPE_PREFIX) && isset($node['nid'])) {
-                    $nid = (string) $node['nid'];
-                    break;
-                }
+        foreach ($this->page(['field_project_machine_name' => $project])['list'] as $node) {
+            if (str_starts_with((string) ($node['type'] ?? ''), self::PROJECT_TYPE_PREFIX) && isset($node['nid'])) {
+                return (string) $node['nid'];
             }
-            if (null === $nid) {
-                $this->logger->warning('drupal.org knows no project {project}', ['project' => $project]);
-            }
-            $item->expiresAfter(null === $nid ? self::NOT_A_PROJECT_TTL : self::NID_TTL);
+        }
+        $this->logger->warning('drupal.org knows no project {project}', ['project' => $project]);
 
-            return $nid;
-        });
+        return null;
     }
 
     /**
