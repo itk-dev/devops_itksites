@@ -95,6 +95,9 @@ class Server extends AbstractBaseEntity implements UserInterface, \Stringable
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $lastContactAt = null;
 
+    #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
+    private ?string $harvesterVersion = null;
+
     /**
      * @throws \Exception
      */
@@ -398,10 +401,19 @@ class Server extends AbstractBaseEntity implements UserInterface, \Stringable
         return $this->lastContactAt;
     }
 
-    public function updateLastContactAt(\DateTimeImmutable $lastContactAt): static
+    public function getHarvesterVersion(): ?string
+    {
+        return $this->harvesterVersion;
+    }
+
+    /**
+     * Keep the newest contact. Messages can arrive out of order, so an older contact changes nothing.
+     */
+    public function updateLastContactAt(\DateTimeImmutable $lastContactAt, ?string $harvesterVersion): static
     {
         if (null === $this->lastContactAt || $this->lastContactAt < $lastContactAt) {
             $this->lastContactAt = $lastContactAt;
+            $this->harvesterVersion = $harvesterVersion;
         }
 
         return $this;
