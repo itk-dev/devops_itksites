@@ -66,6 +66,14 @@ class ReleaseChecker
                     $advisory = $this->upsert($package, $securityAdvisory, $constraint);
                     if (null !== $advisory) {
                         $this->advisoryFactory->setAdvisoryForAffectedVersions($package, $advisory);
+                        // A new advisory shows on the sites before their next audit, which then decides.
+                        if ($this->entityManager->getUnitOfWork()->isScheduledForInsert($advisory)) {
+                            foreach ($advisory->getPackageVersions() as $packageVersion) {
+                                foreach ($packageVersion->getInstallations() as $installation) {
+                                    $installation->addAdvisory($advisory);
+                                }
+                            }
+                        }
                     }
                 }
             }

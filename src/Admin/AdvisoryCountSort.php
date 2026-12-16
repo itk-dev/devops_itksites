@@ -41,14 +41,11 @@ final class AdvisoryCountSort
 
     /**
      * DQL counting the advisories of the site aliased $siteAlias.
-     *
-     * An advisory belongs to a single package and an installation holds a
-     * single version of it, so the advisory cannot be counted twice.
      */
     public static function subQuery(string $siteAlias): string
     {
         return sprintf(
-            'SELECT COUNT(adv.id) FROM %1$s adv JOIN adv.packageVersions advPackageVersion JOIN advPackageVersion.installations advInstallation WHERE advInstallation.id = IDENTITY(%2$s.installation)',
+            'SELECT COUNT(adv.id) FROM %1$s adv JOIN adv.installations advInstallation WHERE advInstallation.id = IDENTITY(%2$s.installation)',
             Advisory::class,
             $siteAlias,
         );

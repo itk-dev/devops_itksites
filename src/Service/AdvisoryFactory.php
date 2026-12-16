@@ -25,11 +25,18 @@ class AdvisoryFactory
     }
 
     /**
+     * Sets the advisories of the installation to the advisories that its
+     * composer audit reports, so the ignores of the project apply.
+     *
+     * The audit also attaches each advisory to all the package versions that it
+     * affects, also the versions that no other site reports it for.
+     *
      * @return list<string> why advisories of the audit were skipped, for the detection result
      */
     public function setAdvisories(Installation $installation, object $audit): array
     {
         $skipped = [];
+        $audited = [];
         if (isset($audit->advisories) && is_object($audit->advisories)) {
             foreach ($audit->advisories as $package => $advisories) {
                 foreach ($advisories as $advisory) {
@@ -45,53 +52,59 @@ class AdvisoryFactory
                         $skipped[] = sprintf('Skipped advisory %s for %s, which the installation does not list', $advisory->advisoryId, $advisory->packageName);
                         continue;
                     }
-                    $entity = $this->advisoryRepository->findOneBy(['advisoryId' => $advisory->advisoryId]);
+                    $existing = $this->advisoryRepository->findOneBy(['advisoryId' => $advisory->advisoryId]);
+                    $entity = $existing ?? new Advisory()->setAdvisoryId($advisory->advisoryId);
 
-                    if (null === $entity) {
-                        $entity = new Advisory();
-
-                        if (isset($advisory->advisoryId)) {
-                            $entity->setAdvisoryId($advisory->advisoryId);
-                        }
-                        if (isset($advisory->affectedVersions)) {
-                            $entity->setAffectedVersions($advisory->affectedVersions);
-                        }
-                        if (isset($advisory->title)) {
-                            $entity->setTitle($advisory->title);
-                        }
-                        if (isset($advisory->cve)) {
-                            $entity->setCve($advisory->cve);
-                        }
-                        if (isset($advisory->link)) {
-                            $entity->setLink($advisory->link);
-                        }
-                        if (isset($advisory->reportedAt)) {
-                            try {
-                                $reportedAt = new \DateTimeImmutable($advisory->reportedAt);
-                            } catch (\Exception) {
-                                $reportedAt = new \DateTimeImmutable('now');
-                            }
-                            $entity->setReportedAt($reportedAt);
-                        }
-                        if (!empty($advisory->sources)) {
-                            $entity->setSources($advisory->sources);
-                        }
-
-                        // Persisted with the rest of the result, so one that does not fit would fail them all.
-                        $reason = $this->unstorableReason($entity);
-                        if (null !== $reason) {
-                            $skipped[] = $reason;
-                            continue;
-                        }
-
-                        $this->entityManager->persist($entity);
-                        $entity->addPackageVersion($packageVersion);
+                    // Packagist changes advisories after it publishes them, e.g. it adds
+                    // a CVE or widens the affected versions. Thus update the stored values.
+                    if (isset($advisory->affectedVersions)) {
+                        $entity->setAffectedVersions($advisory->affectedVersions);
                     }
+                    if (isset($advisory->title)) {
+                        $entity->setTitle($advisory->title);
+                    }
+                    if (isset($advisory->cve)) {
+                        $entity->setCve($advisory->cve);
+                    }
+                    if (isset($advisory->link)) {
+                        $entity->setLink($advisory->link);
+                    }
+                    if (isset($advisory->reportedAt)) {
+                        try {
+                            $reportedAt = new \DateTimeImmutable($advisory->reportedAt);
+                        } catch (\Exception) {
+                            $reportedAt = $entity->getReportedAt() ?? new \DateTimeImmutable('now');
+                        }
+                        $entity->setReportedAt($reportedAt);
+                    }
+                    if (!empty($advisory->sources)) {
+                        $entity->setSources($advisory->sources);
+                    }
+
+                    // Persisted with the rest of the result, so one that does not fit would fail them all.
+                    $reason = $this->unstorableReason($entity);
+                    if (null !== $reason) {
+                        if (null !== $existing) {
+                            // Drop the changes so the stored advisory is flushed unchanged.
+                            $this->entityManager->refresh($existing);
+                        }
+                        $skipped[] = $reason;
+                        continue;
+                    }
+
+                    if (null === $existing) {
+                        $this->entityManager->persist($entity);
+                    }
+                    // The audit reports this version as affected, so attach it also when the constraint does not match.
+                    $entity->addPackageVersion($packageVersion);
+                    $audited[] = $entity;
 
                     $this->setAdvisoryForAffectedVersions($packageVersion->getPackage(), $entity);
                 }
             }
         }
+
+        $installation->setAdvisories($audited);
 
         return $skipped;
     }
