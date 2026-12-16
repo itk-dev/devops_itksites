@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#197](https://github.com/itk-dev/devops_itksites/pull/197)
+  Show the harvester version of each server on the server list, with a semver
+  filter. Sort the harvester version in semver order on the server and
+  detection result lists. Show the last contact of a server as relative time
 - [#196](https://github.com/itk-dev/devops_itksites/pull/196)
   Count only the advisories that the composer audit of a site reports. A new
   drupal.org advisory shows on a site until its next audit. Update stored

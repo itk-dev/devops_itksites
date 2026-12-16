@@ -1,0 +1,17 @@
+{# @var field \EasyCorp\Bundle\EasyAdminBundle\Dto\FieldDto #}
+{% if field.value is null %}
+    <twig:ea:Badge variant="secondary">{{ 'label.null'|trans(domain: 'EasyAdminBundle') }}</twig:ea:Badge>
+{% else %}
+    {% set seconds = 'now'|date('U') - field.value|date('U') %}
+    <time datetime="{{ field.value|date('c') }}" title="{{ field.formattedValue }}">
+        {%- if seconds < 60 -%}
+            just now
+        {%- elseif seconds < 3600 -%}
+            {{ (seconds / 60)|round(0, 'floor') }} min ago
+        {%- elseif seconds < 86400 -%}
+            {{ (seconds / 3600)|round(0, 'floor') }} h ago
+        {%- else -%}
+            {{ (seconds / 86400)|round(0, 'floor') }} days ago
+        {%- endif -%}
+    </time>
+{% endif %}
