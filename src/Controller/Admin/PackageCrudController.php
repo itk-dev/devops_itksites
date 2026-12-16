@@ -70,6 +70,7 @@ class PackageCrudController extends AbstractCrudController
             ->add('name')
             ->add('type')
             ->add('license')
+            ->add('abandoned')
         ;
     }
 }
