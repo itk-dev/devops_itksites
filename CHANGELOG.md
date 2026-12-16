@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#188](https://github.com/itk-dev/devops_itksites/pull/188)
+  Remove the advisory marks from #169. Use `composer audit` ignores with a
+  confirmed reason instead. The Sites menu pill and the default sort of the
+  site list now count all advisories. Sort the advisory list by the newest
+  first
 - [#187](https://github.com/itk-dev/devops_itksites/pull/187)
   Process the `traefik` results of harvester 2.x. Show the routes of a server
   on the server page, and the routes of a site on the site, installation and
