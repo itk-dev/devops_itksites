@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Admin;
 
 use App\Entity\Advisory;
-use App\Entity\AdvisoryAssessment;
-use App\Entity\GitRepo;
 use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Option\SortOrder;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
@@ -42,21 +40,17 @@ final class AdvisoryCountSort
     }
 
     /**
-     * DQL counting the open advisories of the site aliased $siteAlias.
+     * DQL counting the advisories of the site aliased $siteAlias.
      *
      * An advisory belongs to a single package and an installation holds a
      * single version of it, so the advisory cannot be counted twice.
-     * Advisories marked as not affected for the installation's git repo do
-     * not count, as in AdvisoryAssessor::openCount().
      */
     public static function subQuery(string $siteAlias): string
     {
         return sprintf(
-            'SELECT COUNT(adv.id) FROM %1$s adv JOIN adv.packageVersions advPackageVersion JOIN advPackageVersion.installations advInstallation WHERE advInstallation.id = IDENTITY(%2$s.installation) AND NOT EXISTS (SELECT advAssessment.id FROM %3$s advAssessment JOIN %4$s advRepo WITH advRepo.provider = advAssessment.repoProvider AND advRepo.organization = advAssessment.repoOrganization AND advRepo.repo = advAssessment.repoName JOIN advRepo.gitTags advTag JOIN advTag.installations advTagInstallation WHERE advTagInstallation.id = advInstallation.id AND advAssessment.advisoryId = adv.advisoryId)',
+            'SELECT COUNT(adv.id) FROM %1$s adv JOIN adv.packageVersions advPackageVersion JOIN advPackageVersion.installations advInstallation WHERE advInstallation.id = IDENTITY(%2$s.installation)',
             Advisory::class,
             $siteAlias,
-            AdvisoryAssessment::class,
-            GitRepo::class,
         );
     }
 

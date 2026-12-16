@@ -39,9 +39,9 @@ class SiteRepository extends ServiceEntityRepository
     }
 
     /**
-     * The number of sites with advisories not marked as not affected.
+     * The number of sites with advisories.
      */
-    public function countWithOpenAdvisories(): int
+    public function countWithAdvisories(): int
     {
         return (int) $this->createQueryBuilder('s')
             ->select('COUNT(s.id)')
