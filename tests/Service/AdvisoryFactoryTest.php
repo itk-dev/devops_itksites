@@ -165,10 +165,9 @@ class AdvisoryFactoryTest extends KernelTestCase
     /**
      * A site has the advisories that its own audit reports, so the
      * "audit.ignore" of its project applies. The package version keeps the
-     * advisory for all sites. Composer audit does not report drupal.org
-     * advisories, so a site always has the ones of its versions.
+     * advisory for all sites.
      */
-    public function testSiteHasTheAdvisoriesOfItsAuditAndDrupalOrg(): void
+    public function testSiteHasTheAdvisoriesOfItsAudit(): void
     {
         self::bootKernel();
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
@@ -179,11 +178,6 @@ class AdvisoryFactoryTest extends KernelTestCase
         $packageVersionFactory->setPackageVersions($reporting, $installed);
         $packageVersionFactory->setPackageVersions($ignoring, $installed);
 
-        $drupalOrg = $this->advisory('SA-CONTRIB-2099-999', 'acme/ignore_probe');
-        $drupalOrg->sources = [['name' => Advisory::DRUPAL_SOURCE, 'remoteId' => 'SA-CONTRIB-2099-999']];
-        // Composer audit never reports it. This only stores it on the version, as ReleaseChecker does.
-        $factory->setAdvisories($ignoring, (object) ['advisories' => (object) ['acme/ignore_probe' => [$drupalOrg]]]);
-
         $factory->setAdvisories($reporting, (object) ['advisories' => (object) [
             'acme/ignore_probe' => [$this->advisory('PKSA-ignore-probe', 'acme/ignore_probe')],
         ]]);
@@ -191,13 +185,9 @@ class AdvisoryFactoryTest extends KernelTestCase
         $entityManager->flush();
 
         $ids = static fn (iterable $advisories): array => array_map(static fn (Advisory $advisory): ?string => $advisory->getAdvisoryId(), [...$advisories]);
-        $this->assertEqualsCanonicalizing(['PKSA-ignore-probe', 'SA-CONTRIB-2099-999'], $ids($reporting->getAdvisories()));
-        $this->assertSame(['SA-CONTRIB-2099-999'], $ids($ignoring->getAdvisories()));
-        $this->assertEqualsCanonicalizing(['PKSA-ignore-probe', 'SA-CONTRIB-2099-999'], $ids($ignoring->getPackageVersions()->first()->getAdvisories()));
-
-        // Without an audit, the site keeps the advisories of its last audit.
-        $factory->setAdvisories($reporting, null);
-        $this->assertEqualsCanonicalizing(['PKSA-ignore-probe', 'SA-CONTRIB-2099-999'], $ids($reporting->getAdvisories()));
+        $this->assertSame(['PKSA-ignore-probe'], $ids($reporting->getAdvisories()));
+        $this->assertSame([], $ids($ignoring->getAdvisories()));
+        $this->assertSame(['PKSA-ignore-probe'], $ids($ignoring->getPackageVersions()->first()->getAdvisories()));
     }
 
     private function advisory(string $advisoryId, string $packageName): object

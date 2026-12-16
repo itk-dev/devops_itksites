@@ -493,7 +493,7 @@ App\Entity\DetectionResult:
 
 App\Entity\Installation:
     installation/shop-stg:
-        # What its composer audit reports, and the drupal.org advisories of its versions.
+        # What its composer audit reports.
         advisories: ["@advisory/twig"]
         detectionResult: "@detection_result/docker-shop-stg"
         type: "symfony"

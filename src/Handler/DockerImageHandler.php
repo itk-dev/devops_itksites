@@ -60,17 +60,17 @@ readonly class DockerImageHandler implements DetectionResultHandlerInterface
                 if (isset($container->packages) && is_object($container->packages)) {
                     $this->packageVersionFactory->setPackageVersions($site->getInstallation(), $container->packages->installed);
                 }
+                if (isset($container->audit) && is_object($container->audit)) {
+                    foreach ($this->advisoryFactory->setAdvisories($site->getInstallation(), $container->audit) as $skipped) {
+                        $detectionResult->addProcessingError($skipped);
+                    }
+                }
                 if (isset($container->drupal) && is_object($container->drupal)) {
                     $this->moduleVersionFactory->setModuleVersions($site->getInstallation(), $container->drupal);
                     if (!isset($container->packages) || !is_object($container->packages)) {
                         $this->packageVersionFactory->setPackageVersionsFromModules($site->getInstallation());
                     }
                     $this->setDrupal($site->getInstallation(), $container->drupal);
-                }
-                // After the package versions change, as they give the drupal.org advisories.
-                $audit = isset($container->audit) && is_object($container->audit) ? $container->audit : null;
-                foreach ($this->advisoryFactory->setAdvisories($site->getInstallation(), $audit) as $skipped) {
-                    $detectionResult->addProcessingError($skipped);
                 }
                 if (isset($container->symfony) && is_object($container->symfony)) {
                     $this->setSymfony($site->getInstallation(), $container->symfony);

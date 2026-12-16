@@ -25,20 +25,18 @@ class AdvisoryFactory
     }
 
     /**
-     * Sets the advisories of the installation. These are the advisories that its
-     * composer audit reports, so the ignores of the project apply, and the
-     * drupal.org advisories of its package versions. Without an audit, the
-     * installation keeps the composer advisories of its last audit.
+     * Sets the advisories of the installation to the advisories that its
+     * composer audit reports, so the ignores of the project apply.
      *
      * The audit also attaches each advisory to all the package versions that it
      * affects, also the versions that no other site reports it for.
      *
      * @return list<string> why advisories of the audit were skipped, for the detection result
      */
-    public function setAdvisories(Installation $installation, ?object $audit): array
+    public function setAdvisories(Installation $installation, object $audit): array
     {
         $skipped = [];
-        $audited = null === $audit ? null : [];
+        $audited = [];
         if (isset($audit->advisories) && is_object($audit->advisories)) {
             foreach ($audit->advisories as $package => $advisories) {
                 foreach ($advisories as $advisory) {
@@ -106,15 +104,7 @@ class AdvisoryFactory
             }
         }
 
-        $advisories = $audited ?? $installation->getAdvisories()->filter(static fn (Advisory $advisory): bool => !$advisory->isFromDrupalOrg())->toArray();
-        foreach ($installation->getPackageVersions() as $packageVersion) {
-            foreach ($packageVersion->getAdvisories() as $advisory) {
-                if ($advisory->isFromDrupalOrg()) {
-                    $advisories[] = $advisory;
-                }
-            }
-        }
-        $installation->setAdvisories($advisories);
+        $installation->setAdvisories($audited);
 
         return $skipped;
     }

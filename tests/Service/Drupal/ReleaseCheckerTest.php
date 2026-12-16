@@ -97,6 +97,35 @@ class ReleaseCheckerTest extends KernelTestCase
         $this->assertCount(1, $this->packageVersion('key_auth', '2.2.0')->getAdvisories());
     }
 
+    /**
+     * A new drupal.org advisory shows on the sites before their next audit.
+     * The audit then decides, so an advisory that the project ignores goes
+     * away from the site and does not come back on the next check.
+     */
+    public function testNewAdvisoryShowsOnSitesUntilTheirAudit(): void
+    {
+        $this->install('key_auth', ['2.2.0' => '2.2.0']);
+        $check = fn () => $this->checker(
+            $this->fixture('release-history-key_auth.xml'),
+            $this->fixture('project-key_auth.json'),
+            $this->fixture('sa-key_auth.json'),
+        )->check($this->package('key_auth'));
+        $installation = fn (): Installation => $this->packageVersion('key_auth', '2.2.0')->getInstallations()->first();
+
+        $check();
+        $this->assertContains('SA-CONTRIB-2026-138', $installation()->getAdvisories()->map(static fn (Advisory $advisory): ?string => $advisory->getAdvisoryId())->toArray());
+
+        // The audit of the project ignores the advisory.
+        self::getContainer()->get(AdvisoryFactory::class)->setAdvisories($installation(), (object) ['advisories' => []]);
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+        $check();
+        $this->entityManager->clear();
+
+        $this->assertCount(0, $installation()->getAdvisories());
+        $this->assertCount(1, $this->packageVersion('key_auth', '2.2.0')->getAdvisories());
+    }
+
     public function testLegacyVersionResolves(): void
     {
         $this->install('checker_legacy', ['8.x-1.19' => '1.19.0']);

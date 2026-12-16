@@ -65,7 +65,8 @@ class Installation extends AbstractHandlerResult implements \Stringable
 
     /**
      * The advisories of the site: the ones that its composer audit reports, so
-     * the ignores of the project apply, and the drupal.org ones of its versions.
+     * the ignores of the project apply. A new drupal.org advisory is added
+     * before the next audit, which then decides.
      */
     #[ORM\ManyToMany(targetEntity: Advisory::class, inversedBy: 'installations')]
     private Collection $advisories;
@@ -223,6 +224,16 @@ class Installation extends AbstractHandlerResult implements \Stringable
     public function getAdvisories(): Collection
     {
         return $this->advisories;
+    }
+
+    public function addAdvisory(Advisory $advisory): self
+    {
+        if (!$this->advisories->contains($advisory)) {
+            $this->advisories->add($advisory);
+            $advisory->getInstallations()->add($this);
+        }
+
+        return $this;
     }
 
     /**

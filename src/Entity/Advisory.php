@@ -14,11 +14,6 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: AdvisoryRepository::class)]
 class Advisory extends AbstractBaseEntity implements \Stringable
 {
-    /**
-     * The source name of the advisories from drupal.org. Composer audit does not report them.
-     */
-    public const string DRUPAL_SOURCE = 'Drupal';
-
     private const string CVE_RECORD_URL_PATTERN = 'https://www.cve.org/CVERecord?id=%s';
     private const string PACKAGIST_ADVISORY_URL_PATTERN = 'https://packagist.org/security-advisories/%s';
     private const string GITHUB_ADVISORY_URL_PATTERN = 'https://github.com/advisories/%s';
@@ -247,11 +242,6 @@ class Advisory extends AbstractBaseEntity implements \Stringable
     public function getInstallations(): Collection
     {
         return $this->installations;
-    }
-
-    public function isFromDrupalOrg(): bool
-    {
-        return in_array(self::DRUPAL_SOURCE, array_column($this->sources, 'name'), true);
     }
 
     public function getPackage(): ?Package

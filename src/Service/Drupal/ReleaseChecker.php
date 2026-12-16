@@ -20,6 +20,7 @@ use Doctrine\ORM\EntityManagerInterface;
 class ReleaseChecker
 {
     private const string VENDOR = 'drupal';
+    private const string SOURCE_NAME = 'Drupal';
 
     public function __construct(
         private readonly ReleaseHistoryClient $releaseHistoryClient,
@@ -65,15 +66,16 @@ class ReleaseChecker
                     $advisory = $this->upsert($package, $securityAdvisory, $constraint);
                     if (null !== $advisory) {
                         $this->advisoryFactory->setAdvisoryForAffectedVersions($package, $advisory);
+                        // A new advisory shows on the sites before their next audit, which then decides.
+                        if ($this->entityManager->getUnitOfWork()->isScheduledForInsert($advisory)) {
+                            foreach ($advisory->getPackageVersions() as $packageVersion) {
+                                foreach ($packageVersion->getInstallations() as $installation) {
+                                    $installation->addAdvisory($advisory);
+                                }
+                            }
+                        }
                     }
                 }
-            }
-        }
-
-        // The sites get the drupal.org advisories of their versions.
-        foreach ($package->getPackageVersions() as $packageVersion) {
-            foreach ($packageVersion->getInstallations() as $installation) {
-                $this->advisoryFactory->setAdvisories($installation, null);
             }
         }
 
@@ -111,7 +113,7 @@ class ReleaseChecker
             ->setTitle($securityAdvisory->title)
             ->setLink($securityAdvisory->url)
             ->setReportedAt($securityAdvisory->created)
-            ->setSources([['name' => Advisory::DRUPAL_SOURCE, 'remoteId' => $securityAdvisory->advisoryId]]);
+            ->setSources([['name' => self::SOURCE_NAME, 'remoteId' => $securityAdvisory->advisoryId]]);
         if (null !== $securityAdvisory->cve) {
             $advisory->setCve($securityAdvisory->cve);
         }

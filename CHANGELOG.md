@@ -8,9 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 - [#196](https://github.com/itk-dev/devops_itksites/pull/196)
-  Count only the advisories that the composer audit of a site reports, and
-  the drupal.org advisories of its versions. Update stored advisories when
-  Packagist changes them
+  Count only the advisories that the composer audit of a site reports. A new
+  drupal.org advisory shows on a site until its next audit. Update stored
+  advisories when Packagist changes them
 
 ## [1.23.0] - 2026-12-16
 
