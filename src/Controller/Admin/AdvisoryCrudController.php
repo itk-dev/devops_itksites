@@ -35,7 +35,8 @@ class AdvisoryCrudController extends AbstractCrudController
     {
         return $crud
             ->showEntityActionsInlined()
-            ->setDefaultSort(['reportedAt' => 'DESC']);
+            ->setDefaultSort(['reportedAt' => 'DESC'])
+            ->setHelp(Crud::PAGE_INDEX, sprintf('drupal.org last checked %s', DrupalReleaseCheckController::lastChecked($this->container->get('doctrine'))));
     }
 
     #[\Override]
@@ -43,7 +44,7 @@ class AdvisoryCrudController extends AbstractCrudController
     {
         return $actions
             ->add(Crud::PAGE_INDEX, Action::DETAIL)
-            ->add(Crud::PAGE_INDEX, DrupalReleaseCheckController::action($this->container->get('security.csrf.token_manager')))
+            ->add(Crud::PAGE_INDEX, DrupalReleaseCheckController::action($this->container->get('security.csrf.token_manager'), $this->container->get('doctrine')))
             ->remove(Crud::PAGE_INDEX, Action::NEW)
             ->remove(Crud::PAGE_INDEX, Action::EDIT)
             ->remove(Crud::PAGE_INDEX, Action::DELETE)
