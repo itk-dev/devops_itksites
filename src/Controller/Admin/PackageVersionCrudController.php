@@ -71,6 +71,7 @@ class PackageVersionCrudController extends AbstractCrudController
             ->add(SemverFilter::new('version'))
             ->add(SemverFilter::new('latest'))
             ->add('latestStatus')
+            ->add('drupalInsecure')
         ;
     }
 
