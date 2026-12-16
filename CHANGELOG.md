@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#194](https://github.com/itk-dev/devops_itksites/pull/194)
+  Update Symfony to 8.2.2 for security fixes
 - [#191](https://github.com/itk-dev/devops_itksites/pull/191)
   Store the dashboard numbers before the daily purge. Show the trends of the
   last 90 days on the dashboard
