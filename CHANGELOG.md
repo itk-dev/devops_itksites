@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.23.0] - 2026-12-16
+
 - [#193](https://github.com/itk-dev/devops_itksites/pull/193)
   Show when drupal.org was last checked on the advisory list and in the
   confirmation of "Check drupal.org"
@@ -536,7 +538,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.0] - 2022-09-15
 
-[Unreleased]: https://github.com/itk-dev/devops_itksites/compare/1.22.0...HEAD
+[Unreleased]: https://github.com/itk-dev/devops_itksites/compare/1.23.0...HEAD
+[1.23.0]: https://github.com/itk-dev/devops_itksites/compare/1.22.0...1.23.0
 [1.22.0]: https://github.com/itk-dev/devops_itksites/compare/1.21.0...1.22.0
 [1.21.0]: https://github.com/itk-dev/devops_itksites/compare/1.20.0...1.21.0
 [1.20.0]: https://github.com/itk-dev/devops_itksites/compare/1.19.0...1.20.0
