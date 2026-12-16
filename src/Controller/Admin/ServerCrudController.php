@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Admin\Field\TextMonospaceField;
 use App\Admin\Field\TraefikRoutersField;
 use App\Entity\Server;
 use App\Form\Type\Admin\HostingProviderFilter;
 use App\Form\Type\Admin\MariaDbVersionFilter;
+use App\Form\Type\Admin\SemverFilter;
 use App\Form\Type\Admin\ServerTypeFilter;
 use App\Form\Type\Admin\SystemFilter;
+use App\Trait\SemverSortableCrudControllerTrait;
 use App\Types\DatabaseVersionType;
 use App\Types\HostingProviderType;
 use App\Types\ServerTypeType;
@@ -30,6 +33,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
  */
 class ServerCrudController extends AbstractFullCrudController
 {
+    use SemverSortableCrudControllerTrait;
+
     public function __construct(
         private readonly RequestStack $requestStack,
     ) {
@@ -79,7 +84,8 @@ class ServerCrudController extends AbstractFullCrudController
         yield TextField::new('serviceDeskTicket')->setColumns(12)->hideOnIndex();
         yield TextareaField::new('note')->hideOnIndex()->setColumns(6);
         yield TextareaField::new('usedFor')->hideOnIndex()->setColumns(6);
-        yield DateTimeField::new('lastContactAt')->hideOnForm();
+        yield DateTimeField::new('lastContactAt')->hideOnForm()->setTemplatePath('EasyAdminBundle/Fields/time_ago.html.twig');
+        yield TextMonospaceField::new('harvesterVersion')->hideOnForm();
         yield FormField::addTab('Traefik routes')->onlyOnDetail();
         // No label: the tab names the table, and a label takes width from it.
         yield TraefikRoutersField::new('traefikRouters', false)->groupBySite()->onlyOnDetail();
@@ -94,6 +100,13 @@ class ServerCrudController extends AbstractFullCrudController
             ->add(MariaDbVersionFilter::new('databaseVersion'))
             ->add(ServerTypeFilter::new('type'))
             ->add(SystemFilter::new('system'))
+            ->add(SemverFilter::new('harvesterVersion'))
         ;
+    }
+
+    #[\Override]
+    protected function semverSortedProperties(): array
+    {
+        return ['harvesterVersion'];
     }
 }
