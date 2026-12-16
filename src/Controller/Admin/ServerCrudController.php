@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Admin\Field\TraefikRoutersField;
 use App\Entity\Server;
 use App\Form\Type\Admin\HostingProviderFilter;
 use App\Form\Type\Admin\MariaDbVersionFilter;
@@ -54,6 +55,7 @@ class ServerCrudController extends AbstractFullCrudController
     #[\Override]
     public function configureFields(string $pageName): iterable
     {
+        yield FormField::addTab('Server');
         yield FormField::addFieldset('Provider Details');
         yield TextField::new('name')->setColumns(8)->setTemplatePath('EasyAdminBundle/Fields/copy_text.html.twig');
         yield TextField::new('hostingProviderName')->setColumns(4)->hideOnIndex();
@@ -78,6 +80,9 @@ class ServerCrudController extends AbstractFullCrudController
         yield TextareaField::new('note')->hideOnIndex()->setColumns(6);
         yield TextareaField::new('usedFor')->hideOnIndex()->setColumns(6);
         yield DateTimeField::new('lastContactAt')->hideOnForm();
+        yield FormField::addTab('Traefik routes')->onlyOnDetail();
+        // No label: the tab names the table, and a label takes width from it.
+        yield TraefikRoutersField::new('traefikRouters', false)->groupBySite()->onlyOnDetail();
     }
 
     #[\Override]

@@ -55,8 +55,9 @@ readonly class DirectoryHandler implements DetectionResultHandlerInterface
         $server->setInstallations($installations);
 
         // Delete results from dirs no longer listed, so a replay cannot recreate them.
+        // Results of the server itself are in no dir, so they stay.
         foreach ($this->detectionResultRepository->findBy(['server' => $server]) as $result) {
-            if (DetectionType::DIRECTORY !== $result->getType() && null === $this->findEnclosing($installations, $result->getRootDir())) {
+            if (!in_array($result->getType(), DetectionType::SERVER_TYPES, true) && null === $this->findEnclosing($installations, $result->getRootDir())) {
                 $this->entityManager->remove($result);
             }
         }

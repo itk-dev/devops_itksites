@@ -1,0 +1,64 @@
+{# @var field \EasyCorp\Bundle\EasyAdminBundle\Dto\FieldDto #}
+{# A table of App\Entity\TraefikRouter. With "groupBySite", one group for each installation, and the routes of the server last. #}
+{% set group_by_site = field.customOptions.get('groupBySite') %}
+{% set routers = group_by_site
+    ? field.value|sort((a, b) => (a.installation ? '0' ~ a.installation.rootDir : '1') <=> (b.installation ? '0' ~ b.installation.rootDir : '1'))
+    : field.value %}
+{% if routers is empty %}
+    <span class="text-muted">None</span>
+{% else %}
+    <table class="table table-sm table-borderless">
+        <thead>
+            <tr>
+                <th>Router</th>
+                <th>Entry points</th>
+                <th>Service</th>
+                <th class="text-nowrap">Container</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% set group_key = null %}
+            {% for router in routers %}
+                {% set group = router.installation %}
+                {% if group_by_site and (loop.first or (group.rootDir ?? '') != group_key) %}
+                    {% set group_key = group.rootDir ?? '' %}
+                    <tr class="border-top">
+                        <th colspan="4" class="pt-3">
+                            {% if group %}
+                                {% for site in group.sites %}
+                                    <a class="me-2" href="{{ ea_url().unsetAll().setController('App\\Controller\\Admin\\SiteCrudController').setAction('detail').setEntityId(site.id) }}">{{ site.primaryDomain ?? site }}</a>
+                                {% endfor %}
+                                <a class="small fw-normal text-body-secondary" href="{{ ea_url().unsetAll().setController('App\\Controller\\Admin\\InstallationCrudController').setAction('detail').setEntityId(group.id) }}">{{ group.rootDir }}</a>
+                            {% else %}
+                                Server
+                            {% endif %}
+                        </th>
+                    </tr>
+                {% endif %}
+                <tr>
+                    <td>
+                        <code>{{ router.name }}</code>
+                        <span class="text-body-secondary">@{{ router.provider }}</span>
+                        {% if router.status != 'enabled' %}
+                            <twig:ea:Badge variant="warning">{{ router.status }}</twig:ea:Badge>
+                        {% endif %}
+                        {% if router.errors is not empty %}
+                            <twig:ea:Badge variant="danger" title="{{ router.errors|join(', ') }}">Error</twig:ea:Badge>
+                        {% endif %}
+                        <div class="small text-body-secondary" style="overflow-wrap: anywhere">{{ router.rule }}</div>
+                    </td>
+                    <td class="text-nowrap">
+                        {% if router.public %}
+                            <twig:ea:Badge variant="danger">Public</twig:ea:Badge>
+                        {% else %}
+                            <twig:ea:Badge variant="secondary">Internal</twig:ea:Badge>
+                        {% endif %}
+                        <div class="small text-body-secondary">{{ router.entryPoints|join(', ') }}</div>
+                    </td>
+                    <td><code>{{ router.service }}</code></td>
+                    <td class="text-nowrap">{{ router.container }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}

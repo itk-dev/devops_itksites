@@ -11,6 +11,7 @@ use App\Admin\Field\DomainField;
 use App\Admin\Field\RootDirField;
 use App\Admin\Field\ServerTypeField;
 use App\Admin\Field\SiteTypeField;
+use App\Admin\Field\TraefikRoutersField;
 use App\Admin\Field\VersionField;
 use App\Entity\Site;
 use App\Form\Type\Admin\HostingProviderFilter;
@@ -83,6 +84,7 @@ class SiteCrudController extends AbstractCrudController
                 ? fn (mixed $value, Site $site): array => ['gitRepo' => $this->assessor->gitRepo($site), 'advisories' => $this->assessor->advisories($site)]
                 : fn (mixed $value, Site $site): int => $this->assessor->openCount($site));
         yield AssociationField::new('domains')->hideOnIndex();
+        yield TraefikRoutersField::new('traefikRouters', 'Traefik routes')->onlyOnDetail();
         yield SiteTypeField::new('type')->setLabel('Stack');
         yield ConfigFilePathField::new('configFilePath')->setColumns(12)->hideOnIndex();
         yield RootDirField::new('rootDir')->setColumns(12)->hideOnIndex();

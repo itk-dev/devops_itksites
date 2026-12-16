@@ -1,0 +1,80 @@
+# Traefik routers. Harvester 2.x sends them for each server, with root dir "/".
+parameters:
+    traefik_web_prod_01:
+        routers:
+            - name: "clean@docker"
+              provider: "docker"
+              rule: "Host(`clean.example.com`)"
+              hosts: ["clean.example.com"]
+              entryPoints: ["websecure"]
+              middlewares: []
+              service: "clean@docker"
+              priority: 0
+              status: "enabled"
+              error: []
+            - name: "clean-http@docker"
+              provider: "docker"
+              rule: "Host(`clean.example.com`)"
+              hosts: ["clean.example.com"]
+              entryPoints: ["web"]
+              middlewares: ["redirect-to-https@file"]
+              service: "clean@docker"
+              priority: 0
+              status: "enabled"
+              error: []
+            - name: "node-exporter@docker"
+              provider: "docker"
+              rule: "Host(`web-prod-01.example.com`) && PathPrefix(`/metrics`)"
+              hosts: ["web-prod-01.example.com"]
+              entryPoints: ["internal"]
+              middlewares: []
+              service: "node-exporter@docker"
+              priority: 0
+              status: "enabled"
+              error: []
+
+App\Entity\DetectionResult:
+    detection_result/traefik-web-prod-01:
+        server: "@server/web-prod-01"
+        type: "traefik"
+        rootDir: "/"
+        harvesterVersion: "2.0.0"
+        data: "<json_encode(<{traefik_web_prod_01}>, 64)>"
+        __calls:
+            - generateHash: []
+            - setLastContact: []
+
+App\Entity\TraefikRouter:
+    traefik_router/clean:
+        server: "@server/web-prod-01"
+        detectionResult: "@detection_result/traefik-web-prod-01"
+        installation: "@installation/clean"
+        name: "clean"
+        provider: "docker"
+        rule: "Host(`clean.example.com`)"
+        hosts: ["clean.example.com"]
+        entryPoints: ["websecure"]
+        service: "clean"
+        status: "enabled"
+    traefik_router/clean-http:
+        server: "@server/web-prod-01"
+        detectionResult: "@detection_result/traefik-web-prod-01"
+        installation: "@installation/clean"
+        name: "clean-http"
+        provider: "docker"
+        rule: "Host(`clean.example.com`)"
+        hosts: ["clean.example.com"]
+        entryPoints: ["web"]
+        middlewares: ["redirect-to-https@file"]
+        service: "clean"
+        status: "enabled"
+    traefik_router/node-exporter:
+        server: "@server/web-prod-01"
+        detectionResult: "@detection_result/traefik-web-prod-01"
+        name: "node-exporter"
+        provider: "docker"
+        rule: "Host(`web-prod-01.example.com`) && PathPrefix(`/metrics`)"
+        hosts: ["web-prod-01.example.com"]
+        entryPoints: ["internal"]
+        service: "node-exporter"
+        status: "enabled"

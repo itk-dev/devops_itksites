@@ -87,6 +87,11 @@ class Server extends AbstractBaseEntity implements UserInterface, \Stringable
     #[ORM\Column(type: Types::STRING, length: 10)]
     private string $type;
 
+    /** @var Collection<int, TraefikRouter> */
+    #[ORM\OneToMany(targetEntity: TraefikRouter::class, mappedBy: 'server')]
+    #[ORM\OrderBy(['name' => \SortDirection::Ascending])]
+    private Collection $traefikRouters;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $lastContactAt = null;
 
@@ -98,6 +103,15 @@ class Server extends AbstractBaseEntity implements UserInterface, \Stringable
         $this->setApiKey($this->generateApiKey());
         $this->detectionResults = new ArrayCollection();
         $this->installations = new ArrayCollection();
+        $this->traefikRouters = new ArrayCollection();
+    }
+
+    /**
+     * @return Collection<int, TraefikRouter>
+     */
+    public function getTraefikRouters(): Collection
+    {
+        return $this->traefikRouters;
     }
 
     #[\Override]
