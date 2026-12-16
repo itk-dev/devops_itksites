@@ -64,6 +64,47 @@
             'Installations that use an abandoned package') }}
     </div>
 
+    <h3>Trends</h3>
+    {# The keys of DashboardStats::metrics(). For the metrics under "work", more is worse. #}
+    {% set work = {
+        sitesWithAdvisories: 'Sites with advisories',
+        repositoriesToUpgrade: 'Repositories to upgrade',
+        drupalInsecureInstallations: 'Insecure Drupal installations',
+        abandonedPackageInstallations: 'Installations with abandoned packages',
+        sitesOnEndedPhp: 'Sites on a PHP version without support',
+        serversOnEndedSystem: 'Servers on a system without support',
+    } %}
+    {% set inventory = {servers: 'Servers', installations: 'Installations', sites: 'Sites', domains: 'Domains', advisories: 'Advisories'} %}
+    {% set trends = stats.trends %}
+    <p>The last 90 days, from a daily snapshot at 02:00. The change is from the oldest snapshot in the last 30 days.</p>
+    <div class="ea-prose-scroll mb-4">
+        <table class="w-100">
+            <thead>
+                <tr><th>Metric</th><th>90 days</th><th class="text-end">30 day change</th><th class="text-end">Now</th></tr>
+            </thead>
+            <tbody>
+                {% for metric, label in work|merge(inventory) %}
+                    {% set trend = trends[metric] %}
+                    {% set more_is_worse = work[metric] is defined %}
+                    <tr>
+                        <td>{{ label }}</td>
+                        <td>{{ _self.sparkline(trend.series, more_is_worse ? 'danger' : 'primary') }}</td>
+                        <td class="text-end text-nowrap">
+                            {% if trend.change is null %}
+                                <span class="text-muted">No data yet</span>
+                            {% elseif trend.change == 0 %}
+                                0
+                            {% else %}
+                                <twig:ea:Badge color="{{ not more_is_worse ? 'default' : (trend.change > 0 ? 'danger' : 'success') }}">{{ trend.change > 0 ? '+' }}{{ trend.change }}</twig:ea:Badge>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">{{ trend.now }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
     {% set repositories = stats.repositoriesToUpgrade %}
     <h3>Repositories to upgrade <twig:ea:Badge color="danger" radius="full">{{ repositories|length }}</twig:ea:Badge></h3>
     <p>Repositories with advisories, or with a framework or PHP version whose support ends in the next 6 months. Repositories with ended support come first.</p>
@@ -169,47 +210,6 @@
             'Installations with changes on the server') }}
         {{ _self.stat_card('Expired service agreements', stats.expiredServiceAgreements, _self.index_url('SecurityContractCrudController'), 'danger',
             'Active agreements past their end date') }}
-    </div>
-
-    <h2>Trends</h2>
-    {# The keys of DashboardStats::metrics(). For the metrics under "work", more is worse. #}
-    {% set work = {
-        sitesWithAdvisories: 'Sites with advisories',
-        repositoriesToUpgrade: 'Repositories to upgrade',
-        drupalInsecureInstallations: 'Insecure Drupal installations',
-        abandonedPackageInstallations: 'Installations with abandoned packages',
-        sitesOnEndedPhp: 'Sites on a PHP version without support',
-        serversOnEndedSystem: 'Servers on a system without support',
-    } %}
-    {% set inventory = {servers: 'Servers', installations: 'Installations', sites: 'Sites', domains: 'Domains', advisories: 'Advisories'} %}
-    {% set trends = stats.trends %}
-    <p>The last 90 days, from a daily snapshot at 02:00. The change is from the oldest snapshot in the last 30 days.</p>
-    <div class="ea-prose-scroll mb-4">
-        <table class="w-100">
-            <thead>
-                <tr><th>Metric</th><th>90 days</th><th class="text-end">30 day change</th><th class="text-end">Now</th></tr>
-            </thead>
-            <tbody>
-                {% for metric, label in work|merge(inventory) %}
-                    {% set trend = trends[metric] %}
-                    {% set more_is_worse = work[metric] is defined %}
-                    <tr>
-                        <td>{{ label }}</td>
-                        <td>{{ _self.sparkline(trend.series, more_is_worse ? 'danger' : 'primary') }}</td>
-                        <td class="text-end text-nowrap">
-                            {% if trend.change is null %}
-                                <span class="text-muted">No data yet</span>
-                            {% elseif trend.change == 0 %}
-                                0
-                            {% else %}
-                                <twig:ea:Badge color="{{ not more_is_worse ? 'default' : (trend.change > 0 ? 'danger' : 'success') }}">{{ trend.change > 0 ? '+' }}{{ trend.change }}</twig:ea:Badge>
-                            {% endif %}
-                        </td>
-                        <td class="text-end">{{ trend.now }}</td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
     </div>
 
     <h2>Inventory</h2>
