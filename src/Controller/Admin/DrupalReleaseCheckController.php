@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Entity\PackageVersion;
 use App\Message\CheckDrupalReleases;
+use Doctrine\Persistence\ManagerRegistry;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -30,18 +32,49 @@ class DrupalReleaseCheckController extends AbstractController
 
     /**
      * The global index action. renderAsForm() posts without a CSRF token, so
-     * the token travels in the URL.
+     * the token travels in the URL. The confirmation tells when drupal.org
+     * was last checked.
      */
-    public static function action(CsrfTokenManagerInterface $csrfTokenManager): Action
+    public static function action(CsrfTokenManagerInterface $csrfTokenManager, ManagerRegistry $doctrine): Action
     {
         return Action::new('checkDrupalReleases', 'Check drupal.org', 'fa fa-rotate')
             ->linkToRoute(self::ROUTE, ['token' => $csrfTokenManager->getToken(self::CSRF_INTENT)->getValue()])
             ->createAsGlobalAction()
             ->renderAsForm()
-            ->askConfirmation('Check drupal.org for new releases and security advisories?', 'Start check')
+            ->askConfirmation(sprintf('Last checked %s. Check drupal.org again for new releases and security advisories?', self::lastChecked($doctrine)), 'Start check')
             ->setHtmlAttributes([
                 'data-action-confirmation-content' => 'The check runs in the background and takes a few minutes. Refresh the page to see the results.',
             ]);
+    }
+
+    /**
+     * When drupal.org was last checked, as relative time, e.g. "3 hours ago",
+     * or "unknown" before the first check.
+     */
+    public static function lastChecked(ManagerRegistry $doctrine): string
+    {
+        return self::ago($doctrine->getRepository(PackageVersion::class)->findLastDrupalReleaseCheck(), new \DateTimeImmutable());
+    }
+
+    /**
+     * $then as relative time from $now, e.g. "3 hours ago", or "unknown"
+     * when $then is null.
+     */
+    public static function ago(?\DateTimeImmutable $then, \DateTimeImmutable $now): string
+    {
+        if (null === $then) {
+            return 'unknown';
+        }
+
+        $minutes = intdiv(max(0, $now->getTimestamp() - $then->getTimestamp()), 60);
+        [$count, $unit] = match (true) {
+            $minutes < 1 => [0, ''],
+            $minutes < 60 => [$minutes, 'minute'],
+            $minutes < 48 * 60 => [intdiv($minutes, 60), 'hour'],
+            default => [intdiv($minutes, 24 * 60), 'day'],
+        };
+
+        return 0 === $count ? 'just now' : sprintf('%d %s%s ago', $count, $unit, 1 === $count ? '' : 's');
     }
 
     #[AdminRoute(path: '/drupal/check-releases', name: 'drupal_check_releases', options: ['methods' => ['POST']])]

@@ -6,6 +6,7 @@ namespace App\Controller\Admin;
 
 use App\Service\RepoAdvisoryService;
 use App\Service\ServiceAgreementSyncService;
+use Doctrine\Persistence\ManagerRegistry;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -37,6 +38,7 @@ class RepoAdvisoryController extends AbstractController
     public function __construct(
         private readonly RepoAdvisoryService $repoAdvisoryService,
         private readonly ServiceAgreementSyncService $serviceAgreementSyncService,
+        private readonly ManagerRegistry $doctrine,
     ) {
     }
 
@@ -52,6 +54,7 @@ class RepoAdvisoryController extends AbstractController
         return $this->render('admin/repo_advisory/index.html.twig', [
             'rows' => $result['rows'],
             'csrf_intent' => self::CSRF_INTENT,
+            'drupal_last_checked' => DrupalReleaseCheckController::lastChecked($this->doctrine),
         ]);
     }
 
