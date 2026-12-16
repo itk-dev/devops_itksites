@@ -694,7 +694,8 @@
                             "git",
                             "nginx",
                             "php",
-                            "symfony"
+                            "symfony",
+                            "traefik"
                         ]
                     },
                     "rootDir": {

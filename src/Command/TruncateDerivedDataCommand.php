@@ -38,6 +38,7 @@ class TruncateDerivedDataCommand extends Command
         'package_version',
         'package_version_advisory',
         'site',
+        'traefik_router',
     ];
 
     public function __construct(

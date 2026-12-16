@@ -8,6 +8,7 @@ use App\Admin\Field\ChangesField;
 use App\Admin\Field\EolTypeField;
 use App\Admin\Field\RootDirField;
 use App\Admin\Field\ServerTypeField;
+use App\Admin\Field\TraefikRoutersField;
 use App\Admin\Field\VersionField;
 use App\Entity\Installation;
 use App\Form\Type\Admin\FrameworkFilter;
@@ -69,6 +70,7 @@ class InstallationCrudController extends AbstractCrudController
         yield ChangesField::new('gitChangesCount')->hideOnIndex();
         yield CodeEditorField::new('gitChanges')->hideOnIndex();
         yield AssociationField::new('sites')->hideOnIndex();
+        yield TraefikRoutersField::new('traefikRouters', 'Traefik routes')->onlyOnDetail();
         yield RootDirField::new('rootDir')->setColumns(12);
         yield ServerTypeField::new('server.type')->setLabel('Type')->setSortable(true);
         yield AssociationField::new('server');

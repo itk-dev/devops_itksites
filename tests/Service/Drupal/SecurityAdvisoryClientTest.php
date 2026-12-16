@@ -9,11 +9,8 @@ use App\Service\Drupal\SecurityAdvisoryClient;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
-use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
-use Symfony\Contracts\Cache\CacheInterface;
-use Symfony\Contracts\Cache\ItemInterface;
 
 class SecurityAdvisoryClientTest extends TestCase
 {
@@ -22,12 +19,9 @@ class SecurityAdvisoryClientTest extends TestCase
     /** @var list<string> */
     private array $urls = [];
 
-    /** @var list<int> */
-    private array $ttls = [];
-
     public function testFetchParsesAdvisories(): void
     {
-        $client = new SecurityAdvisoryClient($this->http('project-key_auth.json', 'sa-key_auth.json'), new ArrayAdapter(), new NullLogger());
+        $client = new SecurityAdvisoryClient($this->http('project-key_auth.json', 'sa-key_auth.json'), new NullLogger());
 
         $advisories = $client->fetch('key_auth');
 
@@ -52,7 +46,7 @@ class SecurityAdvisoryClientTest extends TestCase
      */
     public function testFetchFindsCoreAndFollowsPages(): void
     {
-        $client = new SecurityAdvisoryClient($this->http('project-drupal.json', 'sa-drupal-first.json', 'sa-drupal-last.json'), new ArrayAdapter(), new NullLogger());
+        $client = new SecurityAdvisoryClient($this->http('project-drupal.json', 'sa-drupal-first.json', 'sa-drupal-last.json'), new NullLogger());
 
         $advisories = $client->fetch('drupal');
 
@@ -77,7 +71,7 @@ class SecurityAdvisoryClientTest extends TestCase
             'https://www.drupal.org/',
         );
 
-        new SecurityAdvisoryClient($http, new ArrayAdapter(), new NullLogger())->fetch('key_auth');
+        new SecurityAdvisoryClient($http, new NullLogger())->fetch('key_auth');
 
         self::assertSame(1 + 10, $http->getRequestsCount());
     }
@@ -86,7 +80,7 @@ class SecurityAdvisoryClientTest extends TestCase
     {
         $http = new MockHttpClient(new MockResponse((string) json_encode(['list' => [['nid' => '1', 'type' => 'page']]])), 'https://www.drupal.org/');
 
-        self::assertSame([], new SecurityAdvisoryClient($http, new ArrayAdapter(), new NullLogger())->fetch('key_auth'));
+        self::assertSame([], new SecurityAdvisoryClient($http, new NullLogger())->fetch('key_auth'));
         self::assertSame(1, $http->getRequestsCount());
     }
 
@@ -95,7 +89,7 @@ class SecurityAdvisoryClientTest extends TestCase
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::once())->method('warning')->with(self::anything(), ['project' => 'not_a_real_project_8406']);
 
-        new SecurityAdvisoryClient($this->http('project-none.json'), new ArrayAdapter(), $logger)->fetch('not_a_real_project_8406');
+        new SecurityAdvisoryClient($this->http('project-none.json'), $logger)->fetch('not_a_real_project_8406');
     }
 
     public function testFetchSkipsNodesWithoutAdvisoryId(): void
@@ -109,7 +103,7 @@ class SecurityAdvisoryClientTest extends TestCase
             new MockResponse($psa),
         ], 'https://www.drupal.org/');
 
-        $advisories = new SecurityAdvisoryClient($http, new ArrayAdapter(), new NullLogger())->fetch('key_auth');
+        $advisories = new SecurityAdvisoryClient($http, new NullLogger())->fetch('key_auth');
 
         self::assertCount(1, $advisories);
         self::assertSame('SA-CORE-2026-001', $advisories[0]->advisoryId);
@@ -119,56 +113,23 @@ class SecurityAdvisoryClientTest extends TestCase
     public function testFetchReturnsEmptyForNonProject(): void
     {
         $http = $this->http('project-none.json');
-        $client = new SecurityAdvisoryClient($http, new ArrayAdapter(), new NullLogger());
+        $client = new SecurityAdvisoryClient($http, new NullLogger());
 
-        self::assertSame([], $client->fetch('not_a_real_project_8406'));
         self::assertSame([], $client->fetch('not_a_real_project_8406'));
         self::assertSame(1, $http->getRequestsCount());
     }
 
-    public function testFetchIsCached(): void
+    /**
+     * Each check must see a new advisory at once, so nothing is cached.
+     */
+    public function testFetchIsNotCached(): void
     {
-        $http = $this->http('project-key_auth.json', 'sa-key_auth.json');
-        $client = new SecurityAdvisoryClient($http, new ArrayAdapter(), new NullLogger());
+        $http = $this->http('project-key_auth.json', 'sa-key_auth.json', 'project-key_auth.json', 'sa-key_auth.json');
+        $client = new SecurityAdvisoryClient($http, new NullLogger());
 
         $client->fetch('key_auth');
         self::assertCount(1, $client->fetch('key_auth'));
-        self::assertSame(2, $http->getRequestsCount());
-    }
-
-    public function testCacheTtls(): void
-    {
-        $client = new SecurityAdvisoryClient($this->http('project-key_auth.json', 'sa-key_auth.json'), $this->ttlRecordingCache(), new NullLogger());
-
-        $client->fetch('key_auth');
-
-        self::assertSame([30 * 86400, 12 * 3600], $this->ttls);
-    }
-
-    public function testNotAProjectTtl(): void
-    {
-        $client = new SecurityAdvisoryClient($this->http('project-none.json'), $this->ttlRecordingCache(), new NullLogger());
-
-        $client->fetch('not_a_real_project_8406');
-
-        self::assertSame([86400], $this->ttls);
-    }
-
-    /**
-     * A cache that always misses and records the TTL of each item in $this->ttls.
-     */
-    private function ttlRecordingCache(): CacheInterface
-    {
-        $item = $this->createStub(ItemInterface::class);
-        $item->method('expiresAfter')->willReturnCallback(function (int $ttl) use ($item): ItemInterface {
-            $this->ttls[] = $ttl;
-
-            return $item;
-        });
-        $cache = $this->createStub(CacheInterface::class);
-        $cache->method('get')->willReturnCallback(static fn (string $key, callable $callback): mixed => $callback($item));
-
-        return $cache;
+        self::assertSame(4, $http->getRequestsCount());
     }
 
     private function http(string ...$fixtures): MockHttpClient

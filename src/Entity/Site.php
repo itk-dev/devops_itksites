@@ -186,6 +186,16 @@ class Site extends AbstractHandlerResult implements \Stringable
         return $this->installation;
     }
 
+    /**
+     * The routes to the installation of the site.
+     *
+     * @return Collection<int, TraefikRouter>
+     */
+    public function getTraefikRouters(): Collection
+    {
+        return $this->installation->getTraefikRouters();
+    }
+
     public function setInstallation(Installation $installation): self
     {
         $this->installation = $installation;

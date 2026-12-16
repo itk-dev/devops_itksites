@@ -1,0 +1,7 @@
+{# @var field \EasyCorp\Bundle\EasyAdminBundle\Dto\FieldDto #}
+{# true: a Traefik route makes the host public. false: only internal routes. null: no Traefik data. #}
+{% if field.value is same as(true) %}
+    <twig:ea:Badge variant="danger">Public</twig:ea:Badge>
+{% elseif field.value is same as(false) %}
+    <twig:ea:Badge variant="secondary">Internal</twig:ea:Badge>
+{% endif %}

@@ -19,6 +19,7 @@
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "doctrine/orm": "^3.0",
         "doctrine/persistence": "^4.2",
+        "dragonmantank/cron-expression": "^3.6",
         "easycorp/easyadmin-bundle": "^5.7",
         "itk-dev/openid-connect": "^5.1",
         "itk-dev/openid-connect-bundle": "^6.1",

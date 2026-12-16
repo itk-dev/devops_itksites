@@ -6,6 +6,7 @@ namespace App\Controller\Admin;
 
 use App\Repository\AdvisoryRepository;
 use App\Repository\SiteRepository;
+use App\Service\DashboardStats;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Assets;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
@@ -14,27 +15,24 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Option\GrayScale;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Theme;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
-use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Symfony\Component\HttpFoundation\Response;
 
 #[AdminDashboard(routePath: '/admin', routeName: 'admin')]
 class DashboardController extends AbstractDashboardController
 {
     public function __construct(
-        private readonly AdminUrlGenerator $adminUrlGenerator,
         private readonly AdvisoryRepository $advisoryRepository,
         private readonly SiteRepository $siteRepository,
+        private readonly DashboardStats $stats,
     ) {
     }
 
     #[\Override]
     public function index(): Response
     {
-        $d = $this->adminUrlGenerator
-            ->setController(ServerCrudController::class)->setAction(Crud::PAGE_INDEX)
-            ->generateUrl();
-
-        return $this->redirect($d);
+        return $this->render('admin/dashboard.html.twig', [
+            'stats' => $this->stats,
+        ]);
     }
 
     #[\Override]
@@ -59,7 +57,7 @@ class DashboardController extends AbstractDashboardController
         yield MenuItem::linkToDashboard('Dashboard', 'fa fa-home');
         yield MenuItem::linkTo(ServerCrudController::class, 'Servers', 'fas fa-server');
         yield MenuItem::linkTo(InstallationCrudController::class, 'Installations', 'fas fa-folder');
-        yield MenuItem::linkTo(SiteCrudController::class, 'Sites', 'fas fa-bookmark')->setBadge($this->siteRepository->countWithOpenAdvisories() ?: null, 'danger');
+        yield MenuItem::linkTo(SiteCrudController::class, 'Sites', 'fas fa-bookmark')->setBadge($this->siteRepository->countWithAdvisories() ?: null, 'danger');
         yield MenuItem::linkTo(DomainCrudController::class, 'Domains', 'fas fa-link');
         // OIDC and Service certificates are deprecated. The controllers and
         // entities are kept so existing rows stay reachable by URL, but the

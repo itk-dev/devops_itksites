@@ -10,6 +10,7 @@ use App\Service\ModuleVersionFactory;
 use App\Service\PackageVersionFactory;
 use App\Types\DetectionType;
 use App\Types\FrameworkTypes;
+use App\Utils\HarvesterContainers;
 
 /**
  * Handler for DetectionResult off type "drupal".
@@ -28,6 +29,12 @@ readonly class DrupalHandler implements DetectionResultHandlerInterface
 
     public function handleResult(DetectionResult $detectionResult): void
     {
+        if (2 === $detectionResult->getHarvesterMajorVersion()) {
+            $this->handleVersion2($detectionResult);
+
+            return;
+        }
+
         try {
             $data = \json_decode($detectionResult->getData(), false, 512, JSON_THROW_ON_ERROR);
 
@@ -55,6 +62,36 @@ readonly class DrupalHandler implements DetectionResultHandlerInterface
     public function supports(DetectionResult $detectionResult): bool
     {
         return DetectionType::DRUPAL === $detectionResult->getType()
-            && 1 === $detectionResult->getHarvesterMajorVersion();
+            && in_array($detectionResult->getHarvesterMajorVersion(), [1, 2], true);
+    }
+
+    /**
+     * Harvester 2.x sends only the modules of each container. The composer
+     * result has the packages and the Composer version.
+     */
+    private function handleVersion2(DetectionResult $detectionResult): void
+    {
+        $container = HarvesterContainers::main($detectionResult);
+        if (null === $container) {
+            return;
+        }
+
+        if (!isset($container->modules) || !is_object($container->modules)) {
+            $detectionResult->addProcessingError('The result has no modules');
+
+            return;
+        }
+
+        $installation = $this->installationFactory->getInstallation($detectionResult);
+        $installation->setType(FrameworkTypes::DRUPAL);
+
+        $this->moduleVersionFactory->setModuleVersions($installation, $container->modules);
+
+        foreach ($container->modules as $module) {
+            if ('Core' === ($module->package ?? null)) {
+                $installation->setFrameworkVersion((string) $module->version);
+                break;
+            }
+        }
     }
 }

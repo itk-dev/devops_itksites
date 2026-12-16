@@ -148,24 +148,25 @@ parameters:
     dir_devops_01: []
 
     # docker: the domains and containers of a docker compose site.
-    # Harvester 2.x results, which no handler processes yet.
+    # Harvester 2.x results. The server moves from harvester 1.x to 2.x, so the
+    # clean site has both formats. They describe the same site.
     php_clean:
         containers:
             - name: "phpfpm"
               cli:
-                  version: "8.4.14"
-                  extensions: { Core: "8.4.14", apcu: "5.1.24", sodium: false }
+                  version: "8.4.5"
+                  extensions: { Core: "8.4.5", apcu: "5.1.24", sodium: false }
                   ini: { memory_limit: "-1", opcache.preload: null }
               fpm:
                   binary: "/usr/sbin/php-fpm8.4"
-                  version: "8.4.14"
+                  version: "8.4.5"
                   ini: { memory_limit: "256M", opcache.preload: null }
     composer_clean:
         containers:
             - name: "phpfpm"
-              version: "2.8.4"
+              version: "2.8.5"
               outdated:
-                  installed: [*http_foundation_6_4_20]
+                  installed: [*guzzle_7_9_2]
               audit:
                   advisories: []
                   abandoned: []

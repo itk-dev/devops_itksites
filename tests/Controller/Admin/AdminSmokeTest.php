@@ -22,11 +22,14 @@ use App\Controller\Admin\ServiceCertificateCrudController;
 use App\Controller\Admin\SiteCrudController;
 use App\Entity\Advisory;
 use App\Entity\DetectionResult;
+use App\Entity\Domain;
 use App\Entity\Installation;
 use App\Entity\Module;
 use App\Entity\ModuleVersion;
 use App\Entity\Package;
 use App\Entity\PackageVersion;
+use App\Entity\Server;
+use App\Entity\Site;
 use App\Entity\User;
 use App\Service\DockerImageTagFactory;
 use Doctrine\Persistence\ObjectManager;
@@ -58,6 +61,17 @@ class AdminSmokeTest extends WebTestCase
         $client->request('GET', $url);
 
         $this->assertResponseIsSuccessful();
+    }
+
+    public function testDashboardLoads(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get('doctrine')->getManager()->getRepository(User::class)->findOneBy([]));
+
+        $client->request('GET', '/admin');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertAnySelectorTextContains('h3', 'Repositories to upgrade');
     }
 
     /**
@@ -320,5 +334,49 @@ class AdminSmokeTest extends WebTestCase
         yield 'Server' => [ServerCrudController::class];
         yield 'ServiceCertificate' => [ServiceCertificateCrudController::class];
         yield 'Site' => [SiteCrudController::class];
+    }
+
+    /**
+     * The server shows all its routes. The site and the installation show only the routes to their dir.
+     */
+    #[DataProvider('traefikRoutesProvider')]
+    public function testDetailPagesShowTheTraefikRoutes(string $controllerClass, string $entityClass, array $criteria, array $shown, array $hidden): void
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $client->loginUser($entityManager->getRepository(User::class)->findOneBy([]));
+
+        $server = $entityManager->getRepository(Server::class)->findOneBy(['name' => 'web-prod-01.example.com']);
+        $entity = $entityManager->getRepository($entityClass)->findOneBy(Server::class === $entityClass ? ['id' => $server->getId()] : [...$criteria, 'server' => $server]);
+
+        $url = static::getContainer()->get(AdminUrlGenerator::class)
+            ->setController($controllerClass)
+            ->setAction(Crud::PAGE_DETAIL)
+            ->setEntityId($entity->getId())
+            ->generateUrl();
+
+        $client->request('GET', $url);
+
+        $this->assertResponseIsSuccessful();
+        $routers = $client->getCrawler()->filter('table td code')->each(static fn (Crawler $node): string => $node->text());
+        foreach ($shown as $name) {
+            $this->assertContains($name, $routers);
+        }
+        foreach ($hidden as $name) {
+            $this->assertNotContains($name, $routers);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{class-string, class-string, array<string, string>, list<string>, list<string>}>
+     */
+    public static function traefikRoutesProvider(): iterable
+    {
+        $cleanDir = ['rootDir' => '/data/www/clean_example_com/htdocs'];
+
+        yield 'Server' => [ServerCrudController::class, Server::class, [], ['clean', 'clean-http', 'node-exporter'], []];
+        yield 'Installation' => [InstallationCrudController::class, Installation::class, $cleanDir, ['clean', 'clean-http'], ['node-exporter']];
+        yield 'Site' => [SiteCrudController::class, Site::class, $cleanDir, ['clean', 'clean-http'], ['node-exporter']];
+        yield 'Domain' => [DomainCrudController::class, Domain::class, ['address' => 'clean.example.com'], ['clean', 'clean-http'], ['node-exporter']];
     }
 }

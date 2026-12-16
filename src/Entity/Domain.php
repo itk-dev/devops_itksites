@@ -47,6 +47,29 @@ class Domain extends AbstractHandlerResult implements \Stringable
         return $this;
     }
 
+    /**
+     * The Traefik routes of the server that have the domain as a host.
+     *
+     * @return list<TraefikRouter>
+     */
+    public function getTraefikRouters(): array
+    {
+        return array_values(array_filter(
+            $this->getServer()->getTraefikRouters()->toArray(),
+            fn (TraefikRouter $router): bool => in_array($this->address, $router->getHosts(), true),
+        ));
+    }
+
+    /**
+     * True when a Traefik route makes the domain public. Null when no route has the domain as a host.
+     */
+    public function isPublic(): ?bool
+    {
+        $routers = $this->getTraefikRouters();
+
+        return [] === $routers ? null : array_any($routers, static fn (TraefikRouter $router): bool => $router->isPublic());
+    }
+
     public function getSite(): Site
     {
         return $this->site;

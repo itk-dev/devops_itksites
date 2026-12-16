@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.23.0] - 2026-12-16
+
+- [#193](https://github.com/itk-dev/devops_itksites/pull/193)
+  Show when drupal.org was last checked on the advisory list and in the
+  confirmation of "Check drupal.org"
+- [#194](https://github.com/itk-dev/devops_itksites/pull/194)
+  Update Symfony to 8.2.2 for security fixes
+- [#192](https://github.com/itk-dev/devops_itksites/pull/192)
+  Check drupal.org every 15 minutes on Wednesdays, the day of Drupal security
+  releases. Remove the drupal.org cache, so each check reads drupal.org. The
+  `--refresh` option of `app:drupal:check-releases` is gone
+- [#191](https://github.com/itk-dev/devops_itksites/pull/191)
+  Store the dashboard numbers before the daily purge. Show the trends of the
+  last 90 days on the dashboard
+- [#190](https://github.com/itk-dev/devops_itksites/pull/190)
+  Show a dashboard in place of the server list. It shows the repositories to
+  upgrade, security counts, PHP and server end of life, operations problems
+  and an inventory. Filter packages by abandoned and package versions by
+  insecure
+- [#189](https://github.com/itk-dev/devops_itksites/pull/189)
+  Remove the advisory marks from #169. Use `composer audit` ignores with a
+  confirmed reason instead. The Sites menu pill and the default sort of the
+  site list now count all advisories. Sort the advisory list by the newest
+  first
+- [#187](https://github.com/itk-dev/devops_itksites/pull/187)
+  Process the `traefik` results of harvester 2.x. Show the routes of a server
+  on the server page, and the routes of a site on the site, installation and
+  domain pages. The domain list shows if a domain is public. A `dir` result no
+  longer deletes the `traefik` result of its server
+- [#186](https://github.com/itk-dev/devops_itksites/pull/186)
+  Process the `docker`, `drupal`, `symfony`, `composer` and `php` results of
+  harvester 2.x. The results of harvester 1.x are processed as before
+
 ## [1.22.0] - 2026-12-15
 
 - [#183](https://github.com/itk-dev/devops_itksites/pull/183)
@@ -505,7 +538,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.0] - 2022-09-15
 
-[Unreleased]: https://github.com/itk-dev/devops_itksites/compare/1.22.0...HEAD
+[Unreleased]: https://github.com/itk-dev/devops_itksites/compare/1.23.0...HEAD
+[1.23.0]: https://github.com/itk-dev/devops_itksites/compare/1.22.0...1.23.0
 [1.22.0]: https://github.com/itk-dev/devops_itksites/compare/1.21.0...1.22.0
 [1.21.0]: https://github.com/itk-dev/devops_itksites/compare/1.20.0...1.21.0
 [1.20.0]: https://github.com/itk-dev/devops_itksites/compare/1.19.0...1.20.0

@@ -72,12 +72,26 @@ class Installation extends AbstractHandlerResult implements \Stringable
     #[ORM\ManyToOne(cascade: ['persist'], inversedBy: 'installations')]
     private ?GitTag $gitTag = null;
 
+    /** @var Collection<int, TraefikRouter> */
+    #[ORM\OneToMany(targetEntity: TraefikRouter::class, mappedBy: 'installation')]
+    #[ORM\OrderBy(['name' => \SortDirection::Ascending])]
+    private Collection $traefikRouters;
+
     public function __construct()
     {
         $this->sites = new ArrayCollection();
         $this->packageVersions = new ArrayCollection();
         $this->moduleVersions = new ArrayCollection();
         $this->dockerImageTags = new ArrayCollection();
+        $this->traefikRouters = new ArrayCollection();
+    }
+
+    /**
+     * @return Collection<int, TraefikRouter>
+     */
+    public function getTraefikRouters(): Collection
+    {
+        return $this->traefikRouters;
     }
 
     #[\Override]

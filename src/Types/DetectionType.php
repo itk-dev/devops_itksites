@@ -14,6 +14,12 @@ class DetectionType
     public const NGINX = 'nginx';
     public const PHP = 'php';
     public const SYMFONY = 'symfony';
+    public const TRAEFIK = 'traefik';
+
+    /**
+     * The types of results that describe the server, not a dir on the server.
+     */
+    public const array SERVER_TYPES = [self::DIRECTORY, self::TRAEFIK];
 
     public const CHOICES = [
         'Composer' => self::COMPOSER,
@@ -24,5 +30,6 @@ class DetectionType
         'Nginx' => self::NGINX,
         'PHP' => self::PHP,
         'Symfony' => self::SYMFONY,
+        'Traefik' => self::TRAEFIK,
     ];
 }

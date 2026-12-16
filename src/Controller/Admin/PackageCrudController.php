@@ -42,7 +42,7 @@ class PackageCrudController extends AbstractCrudController
         return $actions
             ->disable(Action::DELETE, Action::NEW, Action::EDIT)
             ->add(Crud::PAGE_INDEX, Action::DETAIL)
-            ->add(Crud::PAGE_INDEX, DrupalReleaseCheckController::action($this->container->get('security.csrf.token_manager')));
+            ->add(Crud::PAGE_INDEX, DrupalReleaseCheckController::action($this->container->get('security.csrf.token_manager'), $this->container->get('doctrine')));
     }
 
     #[\Override]
@@ -70,6 +70,7 @@ class PackageCrudController extends AbstractCrudController
             ->add('name')
             ->add('type')
             ->add('license')
+            ->add('abandoned')
         ;
     }
 }

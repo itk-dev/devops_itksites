@@ -22,4 +22,18 @@ class PackageVersionRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, PackageVersion::class);
     }
+
+    /**
+     * When drupal.org was last checked, or null when no version has been
+     * checked, for example after a truncate of the derived data.
+     */
+    public function findLastDrupalReleaseCheck(): ?\DateTimeImmutable
+    {
+        $checkedAt = $this->createQueryBuilder('pv')
+            ->select('MAX(pv.drupalReleaseCheckedAt)')
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return is_string($checkedAt) ? new \DateTimeImmutable($checkedAt) : null;
+    }
 }

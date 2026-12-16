@@ -66,8 +66,11 @@ final readonly class PersistDetectionResultHandler
 
             // Except dir results: they decide which installations exist, so re-apply them to
             // remove anything recreated since they were first processed (e.g. by a replay).
+            // And traefik results: the docker results of the sites decide which site a router
+            // belongs to, and these can change when the routers do not.
             // And results that no handler supported yet: a handler that was added since then processes them.
-            $reprocess = DetectionType::DIRECTORY === $existingResult->getType() || null === $existingResult->getProcessedAt();
+            $reprocess = in_array($existingResult->getType(), [DetectionType::DIRECTORY, DetectionType::TRAEFIK], true)
+                || null === $existingResult->getProcessedAt();
             if ($reprocess && null !== $id = $existingResult->getId()) {
                 $this->messageBus->dispatch(new ProcessDetectionResult($id));
             }

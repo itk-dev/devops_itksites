@@ -11,7 +11,9 @@ use App\Message\ProcessDetectionResult;
 use App\MessageHandler\PersistDetectionResultHandler;
 use App\Repository\DetectionResultRepository;
 use App\Repository\ServerRepository;
+use App\Types\DetectionType;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Envelope;
@@ -129,21 +131,33 @@ class PersistDetectionResultHandlerTest extends KernelTestCase
         $this->assertSame([['source' => 'docker', 'message' => 'no containers']], $existingResult->getWarnings());
     }
 
-    public function testInvokeExistingDirDetectionResultIsReprocessed(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function reprocessedTypes(): iterable
+    {
+        // The dir list decides which installations exist.
+        yield 'dir' => [DetectionType::DIRECTORY];
+        // The docker results of the sites decide which site a router belongs to.
+        yield 'traefik' => [DetectionType::TRAEFIK];
+    }
+
+    #[DataProvider('reprocessedTypes')]
+    public function testInvokeExistingServerDetectionResultIsReprocessed(string $type): void
     {
         $receivedAt = new \DateTimeImmutable();
         $detectionResultReceived = new PersistDetectionResult($this->detectionResult, '12345678', $receivedAt);
 
         $existingResult = new DetectionResult();
         $existingResult->setId(new Ulid());
-        $existingResult->setType('dir');
+        $existingResult->setType($type);
         $existingResult->setProcessedAt(new \DateTimeImmutable());
 
         $this->detectionResultRepositoryMock->expects($this->once())->method('findOneBy')
             ->willReturn($existingResult);
         $this->entityManagerMock->expects($this->never())->method('persist');
 
-        // The dir list decides which installations exist, so it is re-applied on every harvest.
+        // It is re-applied on every harvest.
         $this->messageBusMock->expects($this->once())->method('dispatch')
             ->with(new ProcessDetectionResult($existingResult->getId()))
             ->willReturn(new Envelope(new ProcessDetectionResult(new Ulid())));
