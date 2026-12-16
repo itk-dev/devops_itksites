@@ -28,15 +28,15 @@
     </div>
 {% endmacro %}
 
-{# A line of the values, scaled from their minimum to their maximum. #}
+{# A line of the values, scaled from their minimum to their maximum. It fills the width of its cell. #}
 {% macro sparkline(values, color) %}
     {# One value draws a flat line. #}
     {% set values = values|length > 1 ? values : [values|first, values|first] %}
     {% set low = min(values) %}
     {% set range = max(max(values) - low, 1) %}
     {% set step = 120 / (values|length - 1) %}
-    <svg width="120" height="24" viewBox="-1 -1 122 26" aria-hidden="true">
-        <polyline fill="none" stroke="var(--bs-{{ color }})" stroke-width="1.5" points="
+    <svg width="100%" height="24" viewBox="0 -1 120 26" preserveAspectRatio="none" aria-hidden="true">
+        <polyline fill="none" stroke="var(--bs-{{ color }})" stroke-width="1.5" vector-effect="non-scaling-stroke" points="
             {%- for value in values %}{{ loop.index0 * step }},{{ 24 - 24 * (value - low) / range }} {% endfor -%}
         "/>
     </svg>
@@ -88,7 +88,7 @@
                     {% set more_is_worse = work[metric] is defined %}
                     <tr>
                         <td>{{ label }}</td>
-                        <td>{{ _self.sparkline(trend.series, more_is_worse ? 'danger' : 'primary') }}</td>
+                        <td class="w-50">{{ _self.sparkline(trend.series, more_is_worse ? 'danger' : 'primary') }}</td>
                         <td class="text-end text-nowrap">
                             {% if trend.change is null %}
                                 <span class="text-muted">No data yet</span>
