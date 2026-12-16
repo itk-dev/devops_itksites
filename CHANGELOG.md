@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#190](https://github.com/itk-dev/devops_itksites/pull/190)
+  Show a dashboard in place of the server list. It shows the repositories to
+  upgrade, security counts, PHP and server end of life, operations problems
+  and an inventory. Filter packages by abandoned and package versions by
+  insecure
 - [#189](https://github.com/itk-dev/devops_itksites/pull/189)
   Remove the advisory marks from #169. Use `composer audit` ignores with a
   confirmed reason instead. The Sites menu pill and the default sort of the

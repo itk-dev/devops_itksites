@@ -63,6 +63,17 @@ class AdminSmokeTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    public function testDashboardLoads(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get('doctrine')->getManager()->getRepository(User::class)->findOneBy([]));
+
+        $client->request('GET', '/admin');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertAnySelectorTextContains('h3', 'Repositories to upgrade');
+    }
+
     /**
      * The deprecated CRUD controllers are gone from the admin menu but still
      * routed, so the only way in is a bookmark or an old link. Each page says

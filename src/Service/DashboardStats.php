@@ -1,0 +1,271 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service;
+
+use App\Entity\GitRepo;
+use App\Entity\Server;
+use App\Repository\AdvisoryRepository;
+use App\Repository\DetectionResultRepository;
+use App\Repository\DockerImageRepository;
+use App\Repository\DomainRepository;
+use App\Repository\GitRepoRepository;
+use App\Repository\InstallationRepository;
+use App\Repository\SecurityContractRepository;
+use App\Repository\ServerRepository;
+use App\Repository\SiteRepository;
+use App\Types\SystemType;
+use Symfony\Component\Uid\Ulid;
+
+/**
+ * The numbers on the admin dashboard.
+ *
+ * The queries are in the repositories. This class adds what is special to
+ * the dashboard: the end of life dates, the ranking of the repositories and
+ * the formatting. Each method costs a fixed number of queries, however many
+ * sites we have.
+ */
+final readonly class DashboardStats
+{
+    /**
+     * The end of security support for each PHP version.
+     *
+     * @see https://www.php.net/supported-versions.php
+     */
+    public const array PHP_EOL = [
+        '7.4' => '2022-11-28',
+        '8.0' => '2023-11-26',
+        '8.1' => '2025-12-31',
+        '8.2' => '2026-12-31',
+        '8.3' => '2027-12-31',
+        '8.4' => '2028-12-31',
+        '8.5' => '2029-12-31',
+    ];
+
+    /**
+     * An end of life closer than this is a warning.
+     */
+    public const string SOON = '+6 months';
+
+    /**
+     * A server without harvester contact for longer than this is stale.
+     */
+    public const string STALE = '-48 hours';
+
+    public function __construct(
+        private AdvisoryRepository $advisoryRepository,
+        private DetectionResultRepository $detectionResultRepository,
+        private DockerImageRepository $dockerImageRepository,
+        private DomainRepository $domainRepository,
+        private GitRepoRepository $gitRepoRepository,
+        private InstallationRepository $installationRepository,
+        private SecurityContractRepository $securityContractRepository,
+        private ServerRepository $serverRepository,
+        private SiteRepository $siteRepository,
+    ) {
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function counts(): array
+    {
+        return [
+            'servers' => $this->serverRepository->count(),
+            'installations' => $this->installationRepository->count(),
+            'sites' => $this->siteRepository->count(),
+            'domains' => $this->domainRepository->count(),
+            'advisories' => $this->advisoryRepository->count(),
+        ];
+    }
+
+    public function sitesWithAdvisories(): int
+    {
+        return $this->siteRepository->countWithAdvisories();
+    }
+
+    public function drupalInsecureInstallations(): int
+    {
+        return $this->installationRepository->countWithInsecureDrupalVersion();
+    }
+
+    public function abandonedPackageInstallations(): int
+    {
+        return $this->installationRepository->countWithAbandonedPackage();
+    }
+
+    public function advisoriesReportedSince(string $since): int
+    {
+        return $this->advisoryRepository->countReportedSince(new \DateTimeImmutable($since));
+    }
+
+    /**
+     * The advisories reported in each of the last $months months, oldest
+     * first, with zero for the months without any.
+     *
+     * @return array<string, int> Keyed by "YYYY-MM"
+     */
+    public function advisoriesPerMonth(int $months = 12): array
+    {
+        $first = new \DateTimeImmutable('first day of this month midnight')->modify(sprintf('-%d months', $months - 1));
+        $perMonth = [];
+        for ($month = $first; count($perMonth) < $months; $month = $month->modify('+1 month')) {
+            $perMonth[$month->format('Y-m')] = 0;
+        }
+
+        return array_replace($perMonth, $this->advisoryRepository->countPerMonthSince($first));
+    }
+
+    /**
+     * The number of sites on each PHP version, newest first, with the end of
+     * security support of the version.
+     *
+     * @return list<array{version: string, sites: int, eol: ?\DateTimeImmutable}>
+     */
+    public function phpVersions(): array
+    {
+        $rows = [];
+        foreach ($this->siteRepository->countByPhpVersion() as $version => $sites) {
+            $rows[] = ['version' => (string) $version, 'sites' => $sites, 'eol' => self::phpEol((string) $version)];
+        }
+        usort($rows, static fn (array $a, array $b): int => version_compare($b['version'], $a['version']));
+
+        return $rows;
+    }
+
+    /**
+     * The number of servers on each operating system, newest first, with the
+     * end of support of the system.
+     *
+     * @return list<array{system: string, label: string, servers: int, eol: ?\DateTimeImmutable}>
+     */
+    public function serverSystems(): array
+    {
+        $rows = [];
+        foreach ($this->serverRepository->countBySystem() as $system => $servers) {
+            $rows[] = [
+                'system' => $system,
+                'label' => array_flip(SystemType::CHOICES)[$system] ?? $system,
+                'servers' => $servers,
+                'eol' => isset(SystemType::EOL[$system]) ? new \DateTimeImmutable(SystemType::EOL[$system]) : null,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The git repositories that need an upgrade, the most urgent first. The
+     * unit of work is the repository: one upgrade of it fixes all its
+     * installations.
+     *
+     * A repository needs an upgrade when one of its installations has an
+     * advisory, or runs a framework or a PHP version whose support ends
+     * within SOON. Repositories with an ended framework or PHP version come
+     * first, then those with the most advisories.
+     *
+     * @return list<array{repo: GitRepo, installations: int, advisories: int, frameworkEol: ?\DateTimeImmutable, phpEol: ?\DateTimeImmutable}>
+     */
+    public function repositoriesToUpgrade(): array
+    {
+        $earliest = static fn (?\DateTimeImmutable $a, ?\DateTimeImmutable $b): ?\DateTimeImmutable => null === $a || (null !== $b && $b < $a) ? $b : $a;
+
+        $advisories = [];
+        foreach ($this->gitRepoRepository->findReposWithAdvisoryCount() as $row) {
+            $advisories[(string) $row['repo']->getId()] = $row['advisoryCount'];
+        }
+
+        $phpEol = [];
+        foreach ($this->siteRepository->findPhpVersionsPerInstallation() as $installation => $versions) {
+            foreach ($versions as $version) {
+                $phpEol[$installation] = $earliest($phpEol[$installation] ?? null, self::phpEol($version));
+            }
+        }
+
+        $repos = [];
+        foreach ($this->installationRepository->findWithGitRepo() as $installation) {
+            $repo = $installation->getGitTag()->getRepo();
+            $id = (string) $repo->getId();
+            $repos[$id] ??= ['repo' => $repo, 'installations' => 0, 'advisories' => $advisories[$id] ?? 0, 'frameworkEol' => null, 'phpEol' => null];
+            ++$repos[$id]['installations'];
+            $repos[$id]['frameworkEol'] = $earliest($repos[$id]['frameworkEol'], self::parseEol($installation->getEol()));
+            $repos[$id]['phpEol'] = $earliest($repos[$id]['phpEol'], $phpEol[(string) $installation->getId()] ?? null);
+        }
+
+        // True when the framework or the PHP support of the repository ends before $date.
+        $before = static function (array $row, \DateTimeImmutable $date) use ($earliest): bool {
+            $eol = $earliest($row['frameworkEol'], $row['phpEol']);
+
+            return null !== $eol && $eol < $date;
+        };
+        $soon = new \DateTimeImmutable(self::SOON);
+        $now = new \DateTimeImmutable();
+
+        $rows = array_values(array_filter($repos, static fn (array $row): bool => $row['advisories'] > 0 || $before($row, $soon)));
+        usort($rows, static fn (array $a, array $b): int => [$before($b, $now), $b['advisories']] <=> [$before($a, $now), $a['advisories']]);
+
+        return $rows;
+    }
+
+    /**
+     * The end of security support of a PHP version, or null when unknown.
+     */
+    public static function phpEol(string $version): ?\DateTimeImmutable
+    {
+        return isset(self::PHP_EOL[$version]) ? new \DateTimeImmutable(self::PHP_EOL[$version]) : null;
+    }
+
+    /**
+     * The last day of the month in an end of life text such as
+     * "01/2027 (in +47 days)", or null when the text has no month.
+     */
+    public static function parseEol(string $eol): ?\DateTimeImmutable
+    {
+        if (1 !== preg_match('#^(\d{2})/(\d{4})#', $eol, $matches)) {
+            return null;
+        }
+
+        return new \DateTimeImmutable(sprintf('%s-%s-01', $matches[2], $matches[1]))->modify('last day of this month');
+    }
+
+    /**
+     * The servers without harvester contact within STALE.
+     *
+     * @return list<Server>
+     */
+    public function staleServers(): array
+    {
+        return $this->serverRepository->findNotContactedSince(new \DateTimeImmutable(self::STALE));
+    }
+
+    public function unprocessedDetectionResults(): int
+    {
+        return $this->detectionResultRepository->count(['processedAt' => null]);
+    }
+
+    public function detectionResultsWithProcessingErrors(): int
+    {
+        return $this->detectionResultRepository->countWithProcessingErrors();
+    }
+
+    public function installationsWithGitChanges(): int
+    {
+        return $this->installationRepository->countWithGitChanges();
+    }
+
+    public function expiredServiceAgreements(): int
+    {
+        return (int) $this->securityContractRepository->countExpiredContracts();
+    }
+
+    /**
+     * The Docker images by the number of installations that use them.
+     *
+     * @return list<array{id: Ulid, organization: string, repository: string, tags: int, installations: int}>
+     */
+    public function dockerImages(int $limit = 10): array
+    {
+        return $this->dockerImageRepository->findMostUsed($limit);
+    }
+}
