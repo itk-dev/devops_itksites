@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Scheduler;
 
 use App\Message\CheckDrupalReleases;
-use App\Message\TakeStatsSnapshot;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Messenger\RunCommandMessage;
 use Symfony\Component\Scheduler\Generator\MessageContext;
@@ -23,7 +22,7 @@ class DefaultScheduleTest extends KernelTestCase
         $this->assertFalse($receivers->has('scheduler_drupal_releases'));
     }
 
-    public function testIsStatefulAndHoldsTheDrupalCheckTheSnapshotAndThePurge(): void
+    public function testIsStatefulAndHoldsTheDrupalCheckAndThePurge(): void
     {
         self::bootKernel();
         /** @var Schedule $schedule */
@@ -36,17 +35,11 @@ class DefaultScheduleTest extends KernelTestCase
         foreach ($schedule->getRecurringMessages() as $message) {
             $messages[$this->messageOf($message)::class] = $message;
         }
-        $this->assertEqualsCanonicalizing([CheckDrupalReleases::class, TakeStatsSnapshot::class, RunCommandMessage::class], array_keys($messages));
+        $this->assertEqualsCanonicalizing([CheckDrupalReleases::class, RunCommandMessage::class], array_keys($messages));
 
         $trigger = $messages[CheckDrupalReleases::class]->getTrigger();
         $this->assertEquals(new \DateTimeImmutable('18:00'), $trigger->getNextRunDate(new \DateTimeImmutable('07:00')));
         $this->assertEquals(new \DateTimeImmutable('tomorrow 06:00'), $trigger->getNextRunDate(new \DateTimeImmutable('19:00')));
-
-        // The snapshot runs before the purge removes old detection results.
-        $snapshot = $messages[TakeStatsSnapshot::class]->getTrigger()->getNextRunDate(new \DateTimeImmutable('today'));
-        $purge = $messages[RunCommandMessage::class]->getTrigger()->getNextRunDate(new \DateTimeImmutable('today'));
-        $this->assertEquals(new \DateTimeImmutable('02:00'), $snapshot);
-        $this->assertLessThan($purge, $snapshot);
     }
 
     private function messageOf(RecurringMessage $message): object

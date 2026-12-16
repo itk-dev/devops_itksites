@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Scheduler;
 
 use App\Message\CheckDrupalReleases;
-use App\Message\TakeStatsSnapshot;
 use Symfony\Component\Scheduler\Attribute\AsSchedule;
 use Symfony\Component\Scheduler\RecurringMessage;
 use Symfony\Component\Scheduler\Schedule;
@@ -32,10 +31,6 @@ final readonly class DefaultSchedule implements ScheduleProviderInterface
         return new Schedule()
             // Check drupal.org releases every 12 hours.
             ->add(RecurringMessage::every('12 hours', new CheckDrupalReleases(), from: '06:00'))
-            // Store the dashboard numbers for the trends once a day, before
-            // app:data:purge (03:00 with up to 30 minutes jitter) removes
-            // old detection results.
-            ->add(RecurringMessage::every('1 day', new TakeStatsSnapshot(), from: '02:00'))
             ->stateful($this->cache);
     }
 }
