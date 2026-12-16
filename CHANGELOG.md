@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#192](https://github.com/itk-dev/devops_itksites/pull/192)
+  Check drupal.org every 15 minutes on Wednesdays, the day of Drupal security
+  releases
 - [#189](https://github.com/itk-dev/devops_itksites/pull/189)
   Remove the advisory marks from #169. Use `composer audit` ignores with a
   confirmed reason instead. The Sites menu pill and the default sort of the
