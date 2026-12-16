@@ -4,26 +4,27 @@ declare(strict_types=1);
 
 namespace App\Service;
 
-use App\Entity\Advisory;
-use App\Entity\DetectionResult;
-use App\Entity\DockerImageTag;
-use App\Entity\Domain;
 use App\Entity\GitRepo;
-use App\Entity\Installation;
-use App\Entity\PackageVersion;
 use App\Entity\Server;
-use App\Entity\Site;
+use App\Repository\AdvisoryRepository;
+use App\Repository\DetectionResultRepository;
+use App\Repository\DockerImageRepository;
+use App\Repository\DomainRepository;
 use App\Repository\GitRepoRepository;
+use App\Repository\InstallationRepository;
 use App\Repository\SecurityContractRepository;
+use App\Repository\ServerRepository;
 use App\Repository\SiteRepository;
 use App\Types\SystemType;
-use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Uid\Ulid;
 
 /**
  * The numbers on the admin dashboard.
  *
- * Each method is one query, so the dashboard costs a fixed number of queries
- * however many sites we have.
+ * The queries are in the repositories. This class adds what is special to
+ * the dashboard: the end of life dates, the ranking of the repositories and
+ * the formatting. Each method costs a fixed number of queries, however many
+ * sites we have.
  */
 final readonly class DashboardStats
 {
@@ -53,10 +54,15 @@ final readonly class DashboardStats
     public const string STALE = '-48 hours';
 
     public function __construct(
-        private EntityManagerInterface $entityManager,
-        private SiteRepository $siteRepository,
-        private SecurityContractRepository $securityContractRepository,
+        private AdvisoryRepository $advisoryRepository,
+        private DetectionResultRepository $detectionResultRepository,
+        private DockerImageRepository $dockerImageRepository,
+        private DomainRepository $domainRepository,
         private GitRepoRepository $gitRepoRepository,
+        private InstallationRepository $installationRepository,
+        private SecurityContractRepository $securityContractRepository,
+        private ServerRepository $serverRepository,
+        private SiteRepository $siteRepository,
     ) {
     }
 
@@ -65,12 +71,13 @@ final readonly class DashboardStats
      */
     public function counts(): array
     {
-        $counts = [];
-        foreach (['servers' => Server::class, 'installations' => Installation::class, 'sites' => Site::class, 'domains' => Domain::class, 'advisories' => Advisory::class] as $key => $class) {
-            $counts[$key] = $this->entityManager->getRepository($class)->count();
-        }
-
-        return $counts;
+        return [
+            'servers' => $this->serverRepository->count(),
+            'installations' => $this->installationRepository->count(),
+            'sites' => $this->siteRepository->count(),
+            'domains' => $this->domainRepository->count(),
+            'advisories' => $this->advisoryRepository->count(),
+        ];
     }
 
     public function sitesWithAdvisories(): int
@@ -78,31 +85,24 @@ final readonly class DashboardStats
         return $this->siteRepository->countWithAdvisories();
     }
 
-    /**
-     * The number of installations with a Drupal project version that
-     * drupal.org marks as insecure.
-     */
     public function drupalInsecureInstallations(): int
     {
-        return $this->countInstallationsWithPackageVersion('pv.drupalInsecure = true');
+        return $this->installationRepository->countWithInsecureDrupalVersion();
     }
 
     public function abandonedPackageInstallations(): int
     {
-        return $this->countInstallationsWithPackageVersion('p.abandoned = true');
+        return $this->installationRepository->countWithAbandonedPackage();
     }
 
     public function advisoriesReportedSince(string $since): int
     {
-        return (int) $this->entityManager->createQuery(sprintf('SELECT COUNT(a.id) FROM %s a WHERE a.reportedAt >= :since', Advisory::class))
-            ->setParameter('since', new \DateTimeImmutable($since))
-            ->getSingleScalarResult();
+        return $this->advisoryRepository->countReportedSince(new \DateTimeImmutable($since));
     }
 
     /**
      * The advisories reported in each of the last $months months, oldest
-     * first. DQL has no date functions, so the month is the first seven
-     * characters of the "YYYY-MM-DD HH:MM:SS" value.
+     * first, with zero for the months without any.
      *
      * @return array<string, int> Keyed by "YYYY-MM"
      */
@@ -114,14 +114,7 @@ final readonly class DashboardStats
             $perMonth[$month->format('Y-m')] = 0;
         }
 
-        $rows = $this->entityManager->createQuery(sprintf('SELECT SUBSTRING(a.reportedAt, 1, 7) AS month, COUNT(a.id) AS advisories FROM %s a WHERE a.reportedAt >= :first GROUP BY month', Advisory::class))
-            ->setParameter('first', $first)
-            ->getArrayResult();
-        foreach ($rows as $row) {
-            $perMonth[$row['month']] = (int) $row['advisories'];
-        }
-
-        return $perMonth;
+        return array_replace($perMonth, $this->advisoryRepository->countPerMonthSince($first));
     }
 
     /**
@@ -132,14 +125,10 @@ final readonly class DashboardStats
      */
     public function phpVersions(): array
     {
-        $rows = $this->entityManager->createQuery(sprintf('SELECT s.phpVersion AS version, COUNT(s.id) AS sites FROM %s s GROUP BY s.phpVersion', Site::class))
-            ->getArrayResult();
-
-        $rows = array_map(static fn (array $row): array => [
-            'version' => (string) $row['version'],
-            'sites' => (int) $row['sites'],
-            'eol' => isset(self::PHP_EOL[$row['version']]) ? new \DateTimeImmutable(self::PHP_EOL[$row['version']]) : null,
-        ], $rows);
+        $rows = [];
+        foreach ($this->siteRepository->countByPhpVersion() as $version => $sites) {
+            $rows[] = ['version' => (string) $version, 'sites' => $sites, 'eol' => self::phpEol((string) $version)];
+        }
         usort($rows, static fn (array $a, array $b): int => version_compare($b['version'], $a['version']));
 
         return $rows;
@@ -153,15 +142,17 @@ final readonly class DashboardStats
      */
     public function serverSystems(): array
     {
-        $rows = $this->entityManager->createQuery(sprintf('SELECT s.system, COUNT(s.id) AS servers FROM %s s GROUP BY s.system ORDER BY s.system DESC', Server::class))
-            ->getArrayResult();
+        $rows = [];
+        foreach ($this->serverRepository->countBySystem() as $system => $servers) {
+            $rows[] = [
+                'system' => $system,
+                'label' => array_flip(SystemType::CHOICES)[$system] ?? $system,
+                'servers' => $servers,
+                'eol' => isset(SystemType::EOL[$system]) ? new \DateTimeImmutable(SystemType::EOL[$system]) : null,
+            ];
+        }
 
-        return array_map(static fn (array $row): array => [
-            'system' => $row['system'],
-            'label' => array_flip(SystemType::CHOICES)[$row['system']] ?? $row['system'],
-            'servers' => (int) $row['servers'],
-            'eol' => isset(SystemType::EOL[$row['system']]) ? new \DateTimeImmutable(SystemType::EOL[$row['system']]) : null,
-        ], $rows);
+        return $rows;
     }
 
     /**
@@ -185,15 +176,15 @@ final readonly class DashboardStats
             $advisories[(string) $row['repo']->getId()] = $row['advisoryCount'];
         }
 
-        // The PHP version is on the site, from the containers of the installation.
         $phpEol = [];
-        foreach ($this->entityManager->createQuery(sprintf('SELECT i.id AS installation, s.phpVersion FROM %s s JOIN s.installation i', Site::class))->getArrayResult() as $row) {
-            $eol = isset(self::PHP_EOL[$row['phpVersion']]) ? new \DateTimeImmutable(self::PHP_EOL[$row['phpVersion']]) : null;
-            $phpEol[(string) $row['installation']] = $earliest($phpEol[(string) $row['installation']] ?? null, $eol);
+        foreach ($this->siteRepository->findPhpVersionsPerInstallation() as $installation => $versions) {
+            foreach ($versions as $version) {
+                $phpEol[$installation] = $earliest($phpEol[$installation] ?? null, self::phpEol($version));
+            }
         }
 
         $repos = [];
-        foreach ($this->entityManager->createQuery(sprintf('SELECT i, t, r FROM %s i JOIN i.gitTag t JOIN t.repo r', Installation::class))->getResult() as $installation) {
+        foreach ($this->installationRepository->findWithGitRepo() as $installation) {
             $repo = $installation->getGitTag()->getRepo();
             $id = (string) $repo->getId();
             $repos[$id] ??= ['repo' => $repo, 'installations' => 0, 'advisories' => $advisories[$id] ?? 0, 'frameworkEol' => null, 'phpEol' => null];
@@ -218,6 +209,14 @@ final readonly class DashboardStats
     }
 
     /**
+     * The end of security support of a PHP version, or null when unknown.
+     */
+    public static function phpEol(string $version): ?\DateTimeImmutable
+    {
+        return isset(self::PHP_EOL[$version]) ? new \DateTimeImmutable(self::PHP_EOL[$version]) : null;
+    }
+
+    /**
      * The last day of the month in an end of life text such as
      * "01/2027 (in +47 days)", or null when the text has no month.
      */
@@ -231,35 +230,28 @@ final readonly class DashboardStats
     }
 
     /**
-     * The servers that the harvester has reported from, but not within STALE.
-     * Servers that it never reported from (for example database servers) are
-     * not included.
+     * The servers without harvester contact within STALE.
      *
      * @return list<Server>
      */
     public function staleServers(): array
     {
-        return $this->entityManager->createQuery(sprintf('SELECT s FROM %s s WHERE s.lastContactAt < :stale ORDER BY s.lastContactAt ASC', Server::class))
-            ->setParameter('stale', new \DateTimeImmutable(self::STALE))
-            ->getResult();
+        return $this->serverRepository->findNotContactedSince(new \DateTimeImmutable(self::STALE));
     }
 
     public function unprocessedDetectionResults(): int
     {
-        return $this->entityManager->getRepository(DetectionResult::class)->count(['processedAt' => null]);
+        return $this->detectionResultRepository->count(['processedAt' => null]);
     }
 
     public function detectionResultsWithProcessingErrors(): int
     {
-        return (int) $this->entityManager->createQuery(sprintf('SELECT COUNT(d.id) FROM %s d WHERE d.processingErrors <> :none', DetectionResult::class))
-            ->setParameter('none', '[]')
-            ->getSingleScalarResult();
+        return $this->detectionResultRepository->countWithProcessingErrors();
     }
 
     public function installationsWithGitChanges(): int
     {
-        return (int) $this->entityManager->createQuery(sprintf('SELECT COUNT(i.id) FROM %s i WHERE i.gitChangesCount > 0', Installation::class))
-            ->getSingleScalarResult();
+        return $this->installationRepository->countWithGitChanges();
     }
 
     public function expiredServiceAgreements(): int
@@ -270,25 +262,10 @@ final readonly class DashboardStats
     /**
      * The Docker images by the number of installations that use them.
      *
-     * @return list<array{id: string, organization: string, repository: string, tags: int, installations: int}>
+     * @return list<array{id: Ulid, organization: string, repository: string, tags: int, installations: int}>
      */
     public function dockerImages(int $limit = 10): array
     {
-        return $this->entityManager->createQuery(sprintf(
-            'SELECT di.id, di.organization, di.repository, COUNT(DISTINCT t.id) AS tags, COUNT(DISTINCT i.id) AS installations
-            FROM %s t JOIN t.dockerImage di JOIN t.installations i
-            GROUP BY di.id, di.organization, di.repository
-            ORDER BY installations DESC',
-            DockerImageTag::class,
-        ))->setMaxResults($limit)->getArrayResult();
-    }
-
-    private function countInstallationsWithPackageVersion(string $condition): int
-    {
-        return (int) $this->entityManager->createQuery(sprintf(
-            'SELECT COUNT(DISTINCT i.id) FROM %s pv JOIN pv.package p JOIN pv.installations i WHERE %s',
-            PackageVersion::class,
-            $condition,
-        ))->getSingleScalarResult();
+        return $this->dockerImageRepository->findMostUsed($limit);
     }
 }

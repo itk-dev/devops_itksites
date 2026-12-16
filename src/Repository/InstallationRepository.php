@@ -35,4 +35,53 @@ class InstallationRepository extends ServiceEntityRepository
             ->getOneOrNullResult()
         ;
     }
+
+    /**
+     * The number of installations with a Drupal project version that
+     * drupal.org marks as insecure.
+     */
+    public function countWithInsecureDrupalVersion(): int
+    {
+        return (int) $this->createQueryBuilder('i')
+            ->select('COUNT(DISTINCT i.id)')
+            ->join('i.packageVersions', 'pv')
+            ->where('pv.drupalInsecure = true')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function countWithAbandonedPackage(): int
+    {
+        return (int) $this->createQueryBuilder('i')
+            ->select('COUNT(DISTINCT i.id)')
+            ->join('i.packageVersions', 'pv')
+            ->join('pv.package', 'p')
+            ->where('p.abandoned = true')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function countWithGitChanges(): int
+    {
+        return (int) $this->createQueryBuilder('i')
+            ->select('COUNT(i.id)')
+            ->where('i.gitChangesCount > 0')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
+     * The installations of a git repository, with their tag and repository.
+     *
+     * @return list<Installation>
+     */
+    public function findWithGitRepo(): array
+    {
+        return $this->createQueryBuilder('i')
+            ->addSelect('t', 'r')
+            ->join('i.gitTag', 't')
+            ->join('t.repo', 'r')
+            ->getQuery()
+            ->getResult();
+    }
 }
