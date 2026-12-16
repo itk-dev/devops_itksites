@@ -88,4 +88,14 @@ class DetectionResultRepository extends ServiceEntityRepository
             $em->flush();
         }
     }
+
+    public function countWithProcessingErrors(): int
+    {
+        return (int) $this->createQueryBuilder('d')
+            ->select('COUNT(d.id)')
+            ->where('d.processingErrors <> :none')
+            ->setParameter('none', '[]')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }
