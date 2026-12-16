@@ -31,6 +31,9 @@ final readonly class DefaultSchedule implements ScheduleProviderInterface
         return new Schedule()
             // Check drupal.org releases every 12 hours.
             ->add(RecurringMessage::every('12 hours', new CheckDrupalReleases(), from: '06:00'))
+            // Drupal security releases come out on Wednesdays, so check
+            // every 15 minutes on Wednesdays.
+            ->add(RecurringMessage::cron('*/15 * * * 3', new CheckDrupalReleases()))
             ->stateful($this->cache);
     }
 }

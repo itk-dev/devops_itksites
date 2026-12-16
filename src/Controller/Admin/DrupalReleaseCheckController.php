@@ -7,9 +7,7 @@ namespace App\Controller\Admin;
 use App\Message\CheckDrupalReleases;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
-use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -17,7 +15,7 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 /**
  * Queues a check of all drupal/* packages against drupal.org, like
- * app:drupal:check-releases --refresh, from a global admin action.
+ * app:drupal:check-releases, from a global admin action.
  */
 class DrupalReleaseCheckController extends AbstractController
 {
@@ -27,8 +25,6 @@ class DrupalReleaseCheckController extends AbstractController
 
     public function __construct(
         private readonly MessageBusInterface $messageBus,
-        #[Target('cache.drupal_org')]
-        private readonly CacheItemPoolInterface $cache,
     ) {
     }
 
@@ -55,7 +51,6 @@ class DrupalReleaseCheckController extends AbstractController
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
-        $this->cache->clear();
         $this->messageBus->dispatch(new CheckDrupalReleases());
 
         $this->addFlash('info', 'Checking drupal.org for new releases and security advisories. Refresh the page in a few minutes to see the results.');

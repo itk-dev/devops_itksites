@@ -16,7 +16,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
-use Symfony\Contracts\Cache\CacheInterface;
 
 class DrupalCheckReleasesCommandTest extends KernelTestCase
 {
@@ -78,18 +77,6 @@ class DrupalCheckReleasesCommandTest extends KernelTestCase
 
         $this->assertSame(Command::FAILURE, $tester->getStatusCode());
         $this->assertStringContainsString('Package drupal/no_such_probe not found.', $tester->getDisplay());
-    }
-
-    public function testRefreshClearsTheCache(): void
-    {
-        self::bootKernel();
-        /** @var CacheInterface $cache */
-        $cache = self::getContainer()->get('cache.drupal_org');
-        $cache->get('refresh_probe', static fn (): string => 'cached');
-
-        $this->tester()->execute(['--package' => 'drupal/no_such_probe', '--refresh' => true]);
-
-        $this->assertSame('fresh', $cache->get('refresh_probe', static fn (): string => 'fresh'));
     }
 
     private function tester(): CommandTester

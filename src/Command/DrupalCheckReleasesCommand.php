@@ -7,12 +7,10 @@ namespace App\Command;
 use App\Message\CheckDrupalReleases;
 use App\Repository\PackageRepository;
 use App\Service\Drupal\ReleaseChecker;
-use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
-use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 #[AsCommand(
@@ -25,8 +23,6 @@ readonly class DrupalCheckReleasesCommand
         private PackageRepository $packageRepository,
         private ReleaseChecker $releaseChecker,
         private MessageBusInterface $messageBus,
-        #[Target('cache.drupal_org')]
-        private CacheItemPoolInterface $cache,
     ) {
     }
 
@@ -34,13 +30,7 @@ readonly class DrupalCheckReleasesCommand
         SymfonyStyle $io,
         #[Option('Check one package synchronously, e.g. drupal/key_auth')]
         ?string $package = null,
-        #[Option('Bypass the drupal.org cache')]
-        bool $refresh = false,
     ): int {
-        if ($refresh) {
-            $this->cache->clear();
-        }
-
         if (null === $package) {
             $this->messageBus->dispatch(new CheckDrupalReleases());
             $io->success('Queued a release check of all drupal/* packages.');
