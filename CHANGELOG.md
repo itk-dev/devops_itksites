@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- [#188](https://github.com/itk-dev/devops_itksites/pull/188)
+- [#189](https://github.com/itk-dev/devops_itksites/pull/189)
   Remove the advisory marks from #169. Use `composer audit` ignores with a
   confirmed reason instead. The Sites menu pill and the default sort of the
   site list now count all advisories. Sort the advisory list by the newest
