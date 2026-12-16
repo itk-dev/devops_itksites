@@ -46,6 +46,9 @@ class Advisory extends AbstractBaseEntity implements \Stringable
     #[ORM\ManyToMany(targetEntity: PackageVersion::class, mappedBy: 'advisories')]
     private Collection $packageVersions;
 
+    #[ORM\ManyToMany(targetEntity: Installation::class, mappedBy: 'advisories')]
+    private Collection $installations;
+
     #[ORM\ManyToOne(inversedBy: 'advisories')]
     #[ORM\JoinColumn(nullable: false)]
     private ?Package $package = null;
@@ -53,6 +56,7 @@ class Advisory extends AbstractBaseEntity implements \Stringable
     public function __construct()
     {
         $this->packageVersions = new ArrayCollection();
+        $this->installations = new ArrayCollection();
     }
 
     #[\Override]
@@ -221,15 +225,23 @@ class Advisory extends AbstractBaseEntity implements \Stringable
     public function getSites(): Collection
     {
         $sites = [];
-        foreach ($this->packageVersions as $packageVersion) {
-            foreach ($packageVersion->getInstallations() as $installation) {
-                foreach ($installation->getSites() as $site) {
-                    $sites[$site->getId()->toRfc4122()] = $site;
-                }
+        foreach ($this->installations as $installation) {
+            foreach ($installation->getSites() as $site) {
+                $sites[$site->getId()->toRfc4122()] = $site;
             }
         }
 
         return new ArrayCollection(array_values($sites));
+    }
+
+    /**
+     * The installations whose site has the advisory. Installation owns the relation.
+     *
+     * @return Collection<int, Installation>
+     */
+    public function getInstallations(): Collection
+    {
+        return $this->installations;
     }
 
     public function getPackage(): ?Package

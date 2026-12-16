@@ -77,6 +77,7 @@ class AdvisoryCrudController extends AbstractCrudController
         return $filters
             ->add(EntityFilter::new('package')->canSelectMultiple())
             ->add(EntityFilter::new('packageVersions')->canSelectMultiple())
+            ->add(EntityFilter::new('installations')->canSelectMultiple())
             ->add('advisoryId')
             ->add('cve')
             ->add('reportedAt')

@@ -33,9 +33,8 @@ final readonly class PersistDetectionResultHandler
             throw new UnrecoverableMessageHandlingException('Server not found.');
         }
 
-        $server->updateLastContactAt($message->receivedAt);
-
         $result = $message->detectionResult;
+        $server->updateLastContactAt($message->receivedAt, $result->getHarvesterVersion());
         $result->setServer($server);
 
         $hash = $result->generateHash()->getHash();

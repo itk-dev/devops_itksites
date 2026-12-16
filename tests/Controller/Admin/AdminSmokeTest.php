@@ -262,6 +262,27 @@ class AdminSmokeTest extends WebTestCase
     }
 
     /**
+     * The advisory count of a repository links to the same advisories, through
+     * the installations filter.
+     */
+    public function testRepoAdvisoryCountLinksToItsAdvisories(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get('doctrine')->getManager()->getRepository(User::class)->findOneBy([]));
+
+        $links = $client->request('GET', '/admin/repo-advisories')->filter('table a .badge-danger')->each(
+            static fn (Crawler $badge): array => [(int) $badge->text(), (string) $badge->ancestors()->filter('a')->first()->attr('href')],
+        );
+        $this->assertNotEmpty($links);
+
+        foreach ($links as [$count, $href]) {
+            $crawler = $client->request('GET', $href);
+            $this->assertResponseIsSuccessful();
+            $this->assertCount($count, $crawler->filter('tbody tr[data-id]'), $href);
+        }
+    }
+
+    /**
      * A linked module and module version with one advisory, next to an
      * unlinked module and module version to sort against.
      *

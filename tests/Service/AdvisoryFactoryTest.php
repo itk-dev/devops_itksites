@@ -122,6 +122,74 @@ class AdvisoryFactoryTest extends KernelTestCase
         $this->assertCount(1, $advisories->findOneBy(['advisoryId' => 'PKSA-fits-probe'])->getPackageVersions());
     }
 
+    /**
+     * Packagist widened CVE-2026-45070 from <7.4.12 to <7.4.22 and added CVEs
+     * to advisories it first published without one. The stored advisory kept
+     * the old values, so the audited v7.4.17 did not get the advisory.
+     */
+    public function testUpdatesExistingAdvisories(): void
+    {
+        self::bootKernel();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        [$old, $current] = $entityManager->getRepository(Installation::class)->findBy([], limit: 2);
+        $factory = self::getContainer()->get(AdvisoryFactory::class);
+        $packageVersionFactory = self::getContainer()->get(PackageVersionFactory::class);
+
+        // Another site keeps the old version, so the advisory and its old values stay.
+        $packageVersionFactory->setPackageVersions($old, [
+            (object) ['name' => 'acme/update_probe', 'description' => 'Probe', 'version' => 'v1.4.6'],
+        ]);
+        $first = $this->advisory('PKSA-update-probe', 'acme/update_probe');
+        $first->affectedVersions = '>=1.4.0,<1.4.12';
+        $factory->setAdvisories($old, (object) ['advisories' => (object) ['acme/update_probe' => [$first]]]);
+        $entityManager->flush();
+
+        $packageVersionFactory->setPackageVersions($current, [
+            (object) ['name' => 'acme/update_probe', 'description' => 'Probe', 'version' => 'v1.4.17'],
+        ]);
+        $second = $this->advisory('PKSA-update-probe', 'acme/update_probe');
+        $second->affectedVersions = '>=1.4.0,<1.4.22';
+        $second->cve = 'CVE-2026-99999';
+        $factory->setAdvisories($current, (object) ['advisories' => (object) ['acme/update_probe' => [$second]]]);
+        $entityManager->flush();
+        $entityManager->clear();
+
+        $stored = $entityManager->getRepository(Advisory::class)->findOneBy(['advisoryId' => 'PKSA-update-probe']);
+        $this->assertSame('>=1.4.0,<1.4.22', $stored->getAffectedVersions());
+        $this->assertSame('CVE-2026-99999', $stored->getCve());
+        $versions = $stored->getPackageVersions()->map(static fn ($packageVersion) => $packageVersion->getVersion())->toArray();
+        sort($versions);
+        $this->assertSame(['v1.4.17', 'v1.4.6'], $versions);
+    }
+
+    /**
+     * A site has the advisories that its own audit reports, so the
+     * "audit.ignore" of its project applies. The package version keeps the
+     * advisory for all sites.
+     */
+    public function testSiteHasTheAdvisoriesOfItsAudit(): void
+    {
+        self::bootKernel();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        [$reporting, $ignoring] = $entityManager->getRepository(Installation::class)->findBy([], limit: 2);
+        $factory = self::getContainer()->get(AdvisoryFactory::class);
+        $packageVersionFactory = self::getContainer()->get(PackageVersionFactory::class);
+        $installed = [(object) ['name' => 'acme/ignore_probe', 'description' => 'Probe', 'version' => '1.0.0']];
+        $packageVersionFactory->setPackageVersions($reporting, $installed);
+        $packageVersionFactory->setPackageVersions($ignoring, $installed);
+
+        $factory->setAdvisories($reporting, (object) ['advisories' => (object) [
+            'acme/ignore_probe' => [$this->advisory('PKSA-ignore-probe', 'acme/ignore_probe')],
+        ]]);
+        $factory->setAdvisories($ignoring, (object) ['advisories' => []]);
+        $entityManager->flush();
+
+        $ids = static fn (iterable $advisories): array => array_map(static fn (Advisory $advisory): ?string => $advisory->getAdvisoryId(), [...$advisories]);
+        $this->assertSame(['PKSA-ignore-probe'], $ids($reporting->getAdvisories()));
+        $this->assertSame([], $ids($ignoring->getAdvisories()));
+        $this->assertSame(['PKSA-ignore-probe'], $ids($ignoring->getPackageVersions()->first()->getAdvisories()));
+    }
+
     private function advisory(string $advisoryId, string $packageName): object
     {
         return (object) [

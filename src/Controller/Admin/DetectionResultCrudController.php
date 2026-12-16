@@ -10,6 +10,7 @@ use App\Admin\Field\TextMonospaceField;
 use App\Admin\Field\VersionField;
 use App\Entity\DetectionResult;
 use App\Form\Type\Admin\DetectionFilter;
+use App\Trait\SemverSortableCrudControllerTrait;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
@@ -25,6 +26,8 @@ use EasyCorp\Bundle\EasyAdminBundle\Filter\NullFilter;
  */
 class DetectionResultCrudController extends AbstractCrudController
 {
+    use SemverSortableCrudControllerTrait;
+
     public static function getEntityFqcn(): string
     {
         return DetectionResult::class;
@@ -78,5 +81,11 @@ class DetectionResultCrudController extends AbstractCrudController
             ->add('lastContact')
             ->add(NullFilter::new('processedAt')->setChoiceLabels('Not processed', 'Processed'))
         ;
+    }
+
+    #[\Override]
+    protected function semverSortedProperties(): array
+    {
+        return ['harvesterVersion'];
     }
 }
