@@ -28,6 +28,20 @@
     </div>
 {% endmacro %}
 
+{# A line of the values, scaled from their minimum to their maximum. It fills the width of its cell. #}
+{% macro sparkline(values, color) %}
+    {# One value draws a flat line. #}
+    {% set values = values|length > 1 ? values : [values|first, values|first] %}
+    {% set low = min(values) %}
+    {% set range = max(max(values) - low, 1) %}
+    {% set step = 120 / (values|length - 1) %}
+    <svg width="100%" height="24" viewBox="0 -1 120 26" preserveAspectRatio="none" aria-hidden="true">
+        <polyline fill="none" stroke="var(--bs-{{ color }})" stroke-width="1.5" vector-effect="non-scaling-stroke" points="
+            {%- for value in values %}{{ loop.index0 * step }},{{ 24 - 24 * (value - low) / range }} {% endfor -%}
+        "/>
+    </svg>
+{% endmacro %}
+
 {% block content_title %}Dashboard{% endblock %}
 
 {% block main %}
@@ -48,6 +62,47 @@
         {{ _self.stat_card('Abandoned packages', stats.abandonedPackageInstallations,
             _self.index_url('PackageCrudController', {filters: {abandoned: 1}}), 'warning',
             'Installations that use an abandoned package') }}
+    </div>
+
+    <h3>Trends</h3>
+    {# The keys of DashboardStats::metrics(). For the metrics under "work", more is worse. #}
+    {% set work = {
+        sitesWithAdvisories: 'Sites with advisories',
+        repositoriesToUpgrade: 'Repositories to upgrade',
+        drupalInsecureInstallations: 'Insecure Drupal installations',
+        abandonedPackageInstallations: 'Installations with abandoned packages',
+        sitesOnEndedPhp: 'Sites on a PHP version without support',
+        serversOnEndedSystem: 'Servers on a system without support',
+    } %}
+    {% set inventory = {servers: 'Servers', installations: 'Installations', sites: 'Sites', domains: 'Domains', advisories: 'Advisories'} %}
+    {% set trends = stats.trends %}
+    <p>The last 90 days, from a snapshot before the daily purge. The change is from the oldest snapshot in the last 30 days.</p>
+    <div class="ea-prose-scroll mb-4">
+        <table class="w-100">
+            <thead>
+                <tr><th>Metric</th><th>90 days</th><th class="text-end">30 day change</th><th class="text-end">Now</th></tr>
+            </thead>
+            <tbody>
+                {% for metric, label in work|merge(inventory) %}
+                    {% set trend = trends[metric] %}
+                    {% set more_is_worse = work[metric] is defined %}
+                    <tr>
+                        <td>{{ label }}</td>
+                        <td class="w-50">{{ _self.sparkline(trend.series, more_is_worse ? 'danger' : 'primary') }}</td>
+                        <td class="text-end text-nowrap">
+                            {% if trend.change is null %}
+                                <span class="text-muted">No data yet</span>
+                            {% elseif trend.change == 0 %}
+                                0
+                            {% else %}
+                                <twig:ea:Badge color="{{ not more_is_worse ? 'default' : (trend.change > 0 ? 'danger' : 'success') }}">{{ trend.change > 0 ? '+' }}{{ trend.change }}</twig:ea:Badge>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">{{ trend.now }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
 
     {% set repositories = stats.repositoriesToUpgrade %}

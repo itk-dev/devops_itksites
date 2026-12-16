@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Command;
 
 use App\Entity\DetectionResult;
+use App\Entity\Installation;
 use App\Entity\Server;
+use App\Entity\StatsSnapshot;
 use App\Types\DetectionType;
 use Doctrine\ORM\EntityManagerInterface;
 use Hautelook\AliceBundle\PhpUnit\RefreshDatabaseTrait;
@@ -42,6 +44,27 @@ class PurgeCommandTest extends KernelTestCase
         $entityManager->clear();
         $remaining = $entityManager->getRepository(DetectionResult::class)->findBy(['rootDir' => self::ROOT_DIR]);
         $this->assertSame(['recent'], array_map(static fn (DetectionResult $result): string => $result->getData(), $remaining));
+    }
+
+    /**
+     * The snapshot of the dashboard numbers is taken before the purge
+     * removes the installations of the purged detection results.
+     */
+    public function testStoresTheStatsSnapshotBeforeThePurge(): void
+    {
+        self::bootKernel();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $installations = $entityManager->getRepository(Installation::class)->count();
+        $this->assertGreaterThan(0, $installations, 'The fixtures have installations.');
+
+        // Every detection result is older than tomorrow, so the purge removes all installations.
+        $this->console(['--date' => 'tomorrow'])->assertCommandIsSuccessful();
+
+        $entityManager->clear();
+        $this->assertSame(0, $entityManager->getRepository(Installation::class)->count());
+        $snapshot = $entityManager->getRepository(StatsSnapshot::class)->findOneBy(['day' => new \DateTimeImmutable('today')]);
+        $this->assertNotNull($snapshot);
+        $this->assertSame($installations, $snapshot->getMetrics()['installations']);
     }
 
     public function testRejectsAnUnparsableDate(): void
