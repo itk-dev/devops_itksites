@@ -35,7 +35,7 @@ class AdvisoryCrudController extends AbstractCrudController
     {
         return $crud
             ->showEntityActionsInlined()
-            ->setDefaultSort(['package.vendor' => 'ASC', 'package.name' => 'ASC']);
+            ->setDefaultSort(['reportedAt' => 'DESC']);
     }
 
     #[\Override]
