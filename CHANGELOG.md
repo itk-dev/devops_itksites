@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - [#192](https://github.com/itk-dev/devops_itksites/pull/192)
   Check drupal.org every 15 minutes on Wednesdays, the day of Drupal security
-  releases. Each check clears the drupal.org cache, the scheduled checks too
+  releases. Remove the drupal.org cache, so each check reads drupal.org. The
+  `--refresh` option of `app:drupal:check-releases` is gone
 - [#190](https://github.com/itk-dev/devops_itksites/pull/190)
   Show a dashboard in place of the server list. It shows the repositories to
   upgrade, security counts, PHP and server end of life, operations problems

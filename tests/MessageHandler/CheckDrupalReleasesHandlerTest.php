@@ -14,7 +14,6 @@ use App\Message\CheckDrupalReleases;
 use App\MessageHandler\CheckDrupalReleasesHandler;
 use Doctrine\ORM\EntityManagerInterface;
 use Hautelook\AliceBundle\PhpUnit\RefreshDatabaseTrait;
-use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
@@ -64,21 +63,5 @@ class CheckDrupalReleasesHandlerTest extends KernelTestCase
         $this->assertContains((string) $drupal->getId(), $sent);
         $this->assertNotContains((string) $other->getId(), $sent);
         $this->assertEqualsCanonicalizing($expected, $sent);
-    }
-
-    /**
-     * Every check starts with an empty drupal.org cache, the scheduled checks
-     * too, so a new release shows up at the next check.
-     */
-    public function testClearsTheDrupalOrgCache(): void
-    {
-        self::bootKernel();
-        $cache = self::getContainer()->get('cache.drupal_org');
-        $this->assertInstanceOf(CacheItemPoolInterface::class, $cache);
-        $cache->save($cache->getItem('probe')->set('stale'));
-
-        self::getContainer()->get(CheckDrupalReleasesHandler::class)(new CheckDrupalReleases());
-
-        $this->assertFalse($cache->hasItem('probe'));
     }
 }

@@ -15,7 +15,7 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 /**
  * Queues a check of all drupal/* packages against drupal.org, like
- * app:drupal:check-releases --refresh, from a global admin action.
+ * app:drupal:check-releases, from a global admin action.
  */
 class DrupalReleaseCheckController extends AbstractController
 {

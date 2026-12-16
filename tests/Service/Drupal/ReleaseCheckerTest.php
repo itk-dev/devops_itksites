@@ -21,7 +21,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Hautelook\AliceBundle\PhpUnit\RefreshDatabaseTrait;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -84,16 +83,15 @@ class ReleaseCheckerTest extends KernelTestCase
     public function testSecondRunCreatesNoDuplicate(): void
     {
         $this->install('key_auth', ['2.2.0' => '2.2.0']);
-        $checker = $this->checker(
-            $this->fixture('release-history-key_auth.xml'),
-            $this->fixture('project-key_auth.json'),
-            $this->fixture('sa-key_auth.json'),
-        );
-
-        $checker->check($this->package('key_auth'));
-        $this->entityManager->clear();
-        $checker->check($this->package('key_auth'));
-        $this->entityManager->clear();
+        // Nothing is cached, so each run fetches drupal.org again.
+        foreach ([1, 2] as $run) {
+            $this->checker(
+                $this->fixture('release-history-key_auth.xml'),
+                $this->fixture('project-key_auth.json'),
+                $this->fixture('sa-key_auth.json'),
+            )->check($this->package('key_auth'));
+            $this->entityManager->clear();
+        }
 
         $this->assertSame(1, self::getContainer()->get(AdvisoryRepository::class)->count(['advisoryId' => 'SA-CONTRIB-2026-138']));
         $this->assertCount(1, $this->packageVersion('key_auth', '2.2.0')->getAdvisories());
@@ -241,8 +239,8 @@ class ReleaseCheckerTest extends KernelTestCase
         $container = self::getContainer();
 
         return new ReleaseChecker(
-            new ReleaseHistoryClient($releaseHistory, new ArrayAdapter(), new NullLogger()),
-            new SecurityAdvisoryClient($securityAdvisories, new ArrayAdapter(), new NullLogger()),
+            new ReleaseHistoryClient($releaseHistory, new NullLogger()),
+            new SecurityAdvisoryClient($securityAdvisories, new NullLogger()),
             $container->get(AdvisoryFactory::class),
             $container->get(AdvisoryRepository::class),
             $this->entityManager,
