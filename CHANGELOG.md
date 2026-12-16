@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#194](https://github.com/itk-dev/devops_itksites/pull/194)
+  Update Symfony to 8.2.2 for security fixes
 - [#192](https://github.com/itk-dev/devops_itksites/pull/192)
   Check drupal.org every 15 minutes on Wednesdays, the day of Drupal security
   releases. Remove the drupal.org cache, so each check reads drupal.org. The
