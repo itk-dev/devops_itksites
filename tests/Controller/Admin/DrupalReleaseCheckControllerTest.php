@@ -15,7 +15,6 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Hautelook\AliceBundle\PhpUnit\RefreshDatabaseTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\Envelope;
@@ -57,20 +56,15 @@ class DrupalReleaseCheckControllerTest extends WebTestCase
         yield 'Module versions' => [ModuleVersionCrudController::class];
     }
 
-    public function testCheckClearsTheCacheQueuesTheCheckAndReturnsToThePage(): void
+    public function testCheckQueuesTheCheckAndReturnsToThePage(): void
     {
         $client = $this->loggedInClient();
         $page = $this->url(PackageCrudController::class);
         $client->request('GET', $page);
 
-        $cache = static::getContainer()->get('cache.drupal_org');
-        $this->assertInstanceOf(CacheItemPoolInterface::class, $cache);
-        $cache->save($cache->getItem('probe')->set('stale'));
-
         $client->request('POST', $this->checkUrl($client), server: ['HTTP_REFERER' => $page]);
 
         $this->assertResponseRedirects($page);
-        $this->assertFalse($cache->hasItem('probe'));
         $this->assertSame([CheckDrupalReleases::class], $this->sentMessages());
 
         $client->followRedirect();
