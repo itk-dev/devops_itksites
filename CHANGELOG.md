@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#186](https://github.com/itk-dev/devops_itksites/pull/186)
+  Process the `docker`, `drupal`, `symfony`, `composer` and `php` results of
+  harvester 2.x. The results of harvester 1.x are processed as before
+
 ## [1.22.0] - 2026-12-15
 
 - [#183](https://github.com/itk-dev/devops_itksites/pull/183)
