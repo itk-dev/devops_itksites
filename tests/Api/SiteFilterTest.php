@@ -22,6 +22,7 @@ class SiteFilterTest extends ApiTestCase
 {
     use RefreshDatabaseTrait;
 
+    #[\Override]
     protected static ?bool $alwaysBootKernel = true;
 
     /**
