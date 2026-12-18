@@ -56,6 +56,7 @@ class DashboardController extends AbstractDashboardController
     {
         yield MenuItem::linkToDashboard('Dashboard', 'fa fa-home');
         yield MenuItem::linkTo(ServerCrudController::class, 'Servers', 'fas fa-server');
+        yield MenuItem::linkTo(HostContainerCrudController::class, 'Containers', 'fas fa-box');
         yield MenuItem::linkTo(InstallationCrudController::class, 'Installations', 'fas fa-folder');
         yield MenuItem::linkTo(SiteCrudController::class, 'Sites', 'fas fa-bookmark')->setBadge($this->siteRepository->countWithAdvisories() ?: null, 'danger');
         yield MenuItem::linkTo(DomainCrudController::class, 'Domains', 'fas fa-link');

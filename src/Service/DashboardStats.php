@@ -12,6 +12,7 @@ use App\Repository\DetectionResultRepository;
 use App\Repository\DockerImageRepository;
 use App\Repository\DomainRepository;
 use App\Repository\GitRepoRepository;
+use App\Repository\HostContainerRepository;
 use App\Repository\InstallationRepository;
 use App\Repository\PhpReleaseRepository;
 use App\Repository\SecurityContractRepository;
@@ -47,6 +48,7 @@ final readonly class DashboardStats
         private DockerImageRepository $dockerImageRepository,
         private DomainRepository $domainRepository,
         private GitRepoRepository $gitRepoRepository,
+        private HostContainerRepository $hostContainerRepository,
         private InstallationRepository $installationRepository,
         private PhpReleaseRepository $phpReleaseRepository,
         private SecurityContractRepository $securityContractRepository,
@@ -301,6 +303,11 @@ final readonly class DashboardStats
     public function installationsWithGitChanges(): int
     {
         return $this->installationRepository->countWithGitChanges();
+    }
+
+    public function containersWithFindings(): int
+    {
+        return $this->hostContainerRepository->countWithFindings();
     }
 
     public function expiredServiceAgreements(): int

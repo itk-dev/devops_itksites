@@ -49,6 +49,16 @@ class DashboardStatsTest extends KernelTestCase
     }
 
     /**
+     * The fixtures have a container in a restart loop, one that compose does
+     * not manage and one without a finding. An untagged image alone is not
+     * counted.
+     */
+    public function testItCountsTheContainersWithFindings(): void
+    {
+        $this->assertSame(2, self::getContainer()->get(DashboardStats::class)->containersWithFindings());
+    }
+
+    /**
      * Each listed repository has advisories or a support end within SOON, and
      * the repositories with ended support come first.
      */

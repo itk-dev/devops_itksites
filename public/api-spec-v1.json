@@ -688,6 +688,7 @@
                     "type": {
                         "enum": [
                             "composer",
+                            "containers",
                             "dir",
                             "docker",
                             "drupal",

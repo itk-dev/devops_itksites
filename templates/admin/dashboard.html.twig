@@ -241,6 +241,9 @@
             'Installations with changes on the server') }}
         {{ _self.stat_card('Expired service agreements', stats.expiredServiceAgreements, _self.index_url('SecurityContractCrudController'), 'danger',
             'Active agreements past their end date') }}
+        {{ _self.stat_card('Containers to clean up', stats.containersWithFindings,
+            _self.index_url('HostContainerCrudController', {filters: {finding: {comparison: '=', value: ['restart_loop', 'leftover', 'no_installation', 'unmanaged']}}}), 'danger',
+            'Leftover, unmanaged or in a restart loop') }}
     </div>
 
     <h2>Inventory</h2>
