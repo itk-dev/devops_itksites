@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.25.0] - 2026-12-18
 
+- [#203](https://github.com/itk-dev/devops_itksites/pull/203)
+  Show the sections of the dashboard in panels, like the fieldsets on the
+  detail pages
 - [#201](https://github.com/itk-dev/devops_itksites/pull/201)
   Mark PHP versions as unsupported, insecure or outdated on the site list and
   the dashboard. The new `app:php:check-releases` reads the PHP releases from

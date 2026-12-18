@@ -28,6 +28,30 @@
     </div>
 {% endmacro %}
 
+{#
+    A panel with the markup of the fieldsets on the detail pages. Capture the
+    body with {% set body %}...{% endset %}, so that its HTML is not escaped.
+#}
+{% macro panel(title, body, help = null, class = 'mb-4') %}
+    <div class="form-fieldset {{ class }}">
+        {# A flex column, so that the body fills a panel with the h-100 class. #}
+        <fieldset class="h-100 d-flex flex-column">
+            <div class="form-fieldset-header {{ help ? 'with-help' }}">
+                <div class="form-fieldset-title">
+                    <span class="not-collapsible form-fieldset-title-content">{{ title }}</span>
+                    {% if help %}
+                        <div class="form-fieldset-help">{{ help }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            {# The body of a detail fieldset has no bottom padding: its fields have a bottom margin. #}
+            <div class="form-fieldset-body flex-grow-1 pb-4">
+                {{ body }}
+            </div>
+        </fieldset>
+    </div>
+{% endmacro %}
+
 {# A line of the values, scaled from their minimum to their maximum. It fills the width of its cell. #}
 {% macro sparkline(values, color) %}
     {# One value draws a flat line. #}
@@ -64,7 +88,6 @@
             'Installations that use an abandoned package') }}
     </div>
 
-    <h3>Trends</h3>
     {# The keys of DashboardStats::metrics(). For the metrics under "work", more is worse. #}
     {% set work = {
         sitesWithAdvisories: 'Sites with advisories',
@@ -77,117 +100,124 @@
     } %}
     {% set inventory = {servers: 'Servers', installations: 'Installations', sites: 'Sites', domains: 'Domains', advisories: 'Advisories'} %}
     {% set trends = stats.trends %}
-    <p>The last 90 days, from a snapshot before the daily purge. The change is from the oldest snapshot in the last 30 days.</p>
-    <div class="ea-prose-scroll mb-4">
-        <table class="w-100">
-            <thead>
-                <tr><th>Metric</th><th>90 days</th><th class="text-end">30 day change</th><th class="text-end">Now</th></tr>
-            </thead>
-            <tbody>
-                {% for metric, label in work|merge(inventory) %}
-                    {% set trend = trends[metric] %}
-                    {% set more_is_worse = work[metric] is defined %}
-                    <tr>
-                        <td>{{ label }}</td>
-                        <td class="w-50">{{ _self.sparkline(trend.series, more_is_worse ? 'danger' : 'primary') }}</td>
-                        <td class="text-end text-nowrap">
-                            {% if trend.change is null %}
-                                <span class="text-muted">No data yet</span>
-                            {% elseif trend.change == 0 %}
-                                0
-                            {% else %}
-                                <twig:ea:Badge color="{{ not more_is_worse ? 'default' : (trend.change > 0 ? 'danger' : 'success') }}">{{ trend.change > 0 ? '+' }}{{ trend.change }}</twig:ea:Badge>
-                            {% endif %}
-                        </td>
-                        <td class="text-end">{{ trend.now }}</td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
-    {% set repositories = stats.repositoriesToUpgrade %}
-    <h3>Repositories to upgrade <twig:ea:Badge color="danger" radius="full">{{ repositories|length }}</twig:ea:Badge></h3>
-    <p>Repositories with advisories, or with a framework or PHP version whose support ends in the next 6 months. Repositories with ended support come first.</p>
-    <div class="ea-prose-scroll mb-4">
-        <table class="w-100">
-            <thead>
-                <tr>
-                    <th>Repository</th>
-                    <th class="text-end">Installations</th>
-                    <th class="text-end">Advisories</th>
-                    <th>Framework</th>
-                    <th>PHP</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for row in repositories|slice(0, 15) %}
-                    <tr>
-                        <td><a href="{{ ea_url().unsetAll().setController('App\\Controller\\Admin\\GitRepoCrudController').setAction('detail').setEntityId(row.repo.id) }}">{{ row.repo }}</a></td>
-                        <td class="text-end">{{ row.installations }}</td>
-                        <td class="text-end">
-                            {% if row.advisories > 0 %}<twig:ea:Badge color="danger">{{ row.advisories }}</twig:ea:Badge>{% endif %}
-                        </td>
-                        <td class="text-nowrap">{{ row.frameworkEol ? _self.eol_badge(row.frameworkEol, soon) }}</td>
-                        <td class="text-nowrap">{{ row.phpEol ? _self.eol_badge(row.phpEol, soon) }}</td>
-                    </tr>
-                {% else %}
-                    <tr><td colspan="5">No repository needs an upgrade.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% if repositories|length > 15 %}
-        <p><a href="{{ path('admin_repo_advisories') }}">See all repositories with advisories</a></p>
-    {% endif %}
-
-    <div class="row g-4">
-
-        <div class="col-xl-6">
-            <h3>PHP versions</h3>
-            <div class="ea-prose-scroll">
+    {% set body %}
+        <div class="ea-prose-scroll mt-0">
             <table class="w-100">
                 <thead>
-                    <tr><th>Version</th><th class="text-end">Sites</th><th>Security support</th></tr>
+                    <tr><th>Metric</th><th>90 days</th><th class="text-end">30 day change</th><th class="text-end">Now</th></tr>
                 </thead>
                 <tbody>
-                    {% for row in stats.phpVersions %}
+                    {% for metric, label in work|merge(inventory) %}
+                        {% set trend = trends[metric] %}
+                        {% set more_is_worse = work[metric] is defined %}
                         <tr>
-                            <td>
-                                {# The semver filter drops values such as "unknown", so only a known version gets a link. #}
-                                {% if row.eol %}
-                                    <a href="{{ _self.index_url('SiteCrudController', {filters: {phpVersion: {comparison: '=', value: row.version}}}) }}">{{ include('admin/_php_version_badge.html.twig', {version: row.version, release: row.release}, with_context: false) }}</a>
+                            <td>{{ label }}</td>
+                            <td class="w-50">{{ _self.sparkline(trend.series, more_is_worse ? 'danger' : 'primary') }}</td>
+                            <td class="text-end text-nowrap">
+                                {% if trend.change is null %}
+                                    <span class="text-muted">No data yet</span>
+                                {% elseif trend.change == 0 %}
+                                    0
                                 {% else %}
-                                    {{ include('admin/_php_version_badge.html.twig', {version: row.version, release: row.release}, with_context: false) }}
+                                    <twig:ea:Badge color="{{ not more_is_worse ? 'default' : (trend.change > 0 ? 'danger' : 'success') }}">{{ trend.change > 0 ? '+' }}{{ trend.change }}</twig:ea:Badge>
                                 {% endif %}
                             </td>
-                            <td class="text-end">{{ row.sites }}</td>
-                            <td class="text-nowrap">{{ _self.eol_badge(row.eol, soon) }}</td>
+                            <td class="text-end">{{ trend.now }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
-            </div>
+        </div>
+    {% endset %}
+    {{ _self.panel('Trends', body, 'The last 90 days, from a snapshot before the daily purge. The change is from the oldest snapshot in the last 30 days.') }}
+
+    {% set repositories = stats.repositoriesToUpgrade %}
+    {% set title %}Repositories to upgrade <twig:ea:Badge color="danger" radius="full">{{ repositories|length }}</twig:ea:Badge>{% endset %}
+    {% set body %}
+        <div class="ea-prose-scroll mt-0">
+            <table class="w-100">
+                <thead>
+                    <tr>
+                        <th>Repository</th>
+                        <th class="text-end">Installations</th>
+                        <th class="text-end">Advisories</th>
+                        <th>Framework</th>
+                        <th>PHP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in repositories|slice(0, 15) %}
+                        <tr>
+                            <td><a href="{{ ea_url().unsetAll().setController('App\\Controller\\Admin\\GitRepoCrudController').setAction('detail').setEntityId(row.repo.id) }}">{{ row.repo }}</a></td>
+                            <td class="text-end">{{ row.installations }}</td>
+                            <td class="text-end">
+                                {% if row.advisories > 0 %}<twig:ea:Badge color="danger">{{ row.advisories }}</twig:ea:Badge>{% endif %}
+                            </td>
+                            <td class="text-nowrap">{{ row.frameworkEol ? _self.eol_badge(row.frameworkEol, soon) }}</td>
+                            <td class="text-nowrap">{{ row.phpEol ? _self.eol_badge(row.phpEol, soon) }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5">No repository needs an upgrade.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if repositories|length > 15 %}
+            <p class="mt-3 mb-0"><a href="{{ path('admin_repo_advisories') }}">See all repositories with advisories</a></p>
+        {% endif %}
+    {% endset %}
+    {{ _self.panel(title, body, 'Repositories with advisories, or with a framework or PHP version whose support ends in the next 6 months. Repositories with ended support come first.') }}
+
+    <div class="row g-4 mb-4">
+        <div class="col-xl-6">
+            {% set body %}
+                <div class="ea-prose-scroll mt-0">
+                    <table class="w-100">
+                        <thead>
+                            <tr><th>Version</th><th class="text-end">Sites</th><th>Security support</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for row in stats.phpVersions %}
+                                <tr>
+                                    <td>
+                                        {# The semver filter drops values such as "unknown", so only a known version gets a link. #}
+                                        {% if row.eol %}
+                                            <a href="{{ _self.index_url('SiteCrudController', {filters: {phpVersion: {comparison: '=', value: row.version}}}) }}">{{ include('admin/_php_version_badge.html.twig', {version: row.version, release: row.release}, with_context: false) }}</a>
+                                        {% else %}
+                                            {{ include('admin/_php_version_badge.html.twig', {version: row.version, release: row.release}, with_context: false) }}
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">{{ row.sites }}</td>
+                                    <td class="text-nowrap">{{ _self.eol_badge(row.eol, soon) }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endset %}
+            {{ _self.panel('PHP versions', body, null, 'h-100') }}
         </div>
 
         <div class="col-xl-6">
-            <h3>Server operating systems</h3>
-            <div class="ea-prose-scroll">
-            <table class="w-100">
-                <thead>
-                    <tr><th>System</th><th class="text-end">Servers</th><th>Support</th></tr>
-                </thead>
-                <tbody>
-                    {% for row in stats.serverSystems %}
-                        <tr>
-                            <td><a href="{{ _self.index_url('ServerCrudController', {filters: {system: row.system}}) }}">{{ row.label }}</a></td>
-                            <td class="text-end">{{ row.servers }}</td>
-                            <td class="text-nowrap">{{ _self.eol_badge(row.eol, soon) }}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-            </div>
+            {% set body %}
+                <div class="ea-prose-scroll mt-0">
+                    <table class="w-100">
+                        <thead>
+                            <tr><th>System</th><th class="text-end">Servers</th><th>Support</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for row in stats.serverSystems %}
+                                <tr>
+                                    <td><a href="{{ _self.index_url('ServerCrudController', {filters: {system: row.system}}) }}">{{ row.label }}</a></td>
+                                    <td class="text-end">{{ row.servers }}</td>
+                                    <td class="text-nowrap">{{ _self.eol_badge(row.eol, soon) }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endset %}
+            {{ _self.panel('Server operating systems', body, null, 'h-100') }}
         </div>
     </div>
 
@@ -216,62 +246,68 @@
     <h2>Inventory</h2>
     <div class="row g-4">
         <div class="col-xl-4">
-            <h3>Totals</h3>
-            <div class="ea-prose-scroll">
-            <table class="w-100">
-                <tbody>
-                    {% for label, controller in {servers: 'ServerCrudController', installations: 'InstallationCrudController', sites: 'SiteCrudController', domains: 'DomainCrudController', advisories: 'AdvisoryCrudController'} %}
-                        <tr>
-                            <td><a href="{{ _self.index_url(controller) }}">{{ label|capitalize }}</a></td>
-                            <td class="text-end">{{ counts[label] }}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-            </div>
+            {% set body %}
+                <div class="ea-prose-scroll mt-0">
+                    <table class="w-100">
+                        <tbody>
+                            {% for label, controller in {servers: 'ServerCrudController', installations: 'InstallationCrudController', sites: 'SiteCrudController', domains: 'DomainCrudController', advisories: 'AdvisoryCrudController'} %}
+                                <tr>
+                                    <td><a href="{{ _self.index_url(controller) }}">{{ label|capitalize }}</a></td>
+                                    <td class="text-end">{{ counts[label] }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endset %}
+            {{ _self.panel('Totals', body, null, 'h-100') }}
         </div>
 
         <div class="col-xl-4">
-            <h3>Advisories per month</h3>
             {% set per_month = stats.advisoriesPerMonth %}
             {% set max = max(per_month|merge([1])) %}
-            <div class="ea-prose-scroll">
-            <table class="w-100">
-                <tbody>
-                    {% for month, count in per_month %}
-                        <tr>
-                            <td class="text-nowrap">{{ month }}</td>
-                            <td class="w-100 align-middle">
-                                <div class="progress" role="progressbar" aria-label="Advisories in {{ month }}" aria-valuenow="{{ count }}" aria-valuemin="0" aria-valuemax="{{ max }}">
-                                    <div class="progress-bar bg-danger" style="width: {{ 100 * count / max }}%"></div>
-                                </div>
-                            </td>
-                            <td class="text-end text-nowrap">{{ count }}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-            </div>
+            {% set body %}
+                <div class="ea-prose-scroll mt-0">
+                    <table class="w-100">
+                        <tbody>
+                            {% for month, count in per_month %}
+                                <tr>
+                                    <td class="text-nowrap">{{ month }}</td>
+                                    <td class="w-100 align-middle">
+                                        <div class="progress" role="progressbar" aria-label="Advisories in {{ month }}" aria-valuenow="{{ count }}" aria-valuemin="0" aria-valuemax="{{ max }}">
+                                            <div class="progress-bar bg-danger" style="width: {{ 100 * count / max }}%"></div>
+                                        </div>
+                                    </td>
+                                    <td class="text-end text-nowrap">{{ count }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endset %}
+            {{ _self.panel('Advisories per month', body, null, 'h-100') }}
         </div>
 
         <div class="col-xl-4">
-            <h3>Docker images</h3>
-            <div class="ea-prose-scroll">
-            <table class="w-100">
-                <thead>
-                    <tr><th>Image</th><th class="text-end">Tags</th><th class="text-end">Installations</th></tr>
-                </thead>
-                <tbody>
-                    {% for row in stats.dockerImages %}
-                        <tr>
-                            <td><a href="{{ ea_url().unsetAll().setController('App\\Controller\\Admin\\DockerImageCrudController').setAction('detail').setEntityId(row.id) }}">{{ [row.organization, row.repository]|filter(part => part)|join('/') }}</a></td>
-                            <td class="text-end">{{ row.tags }}</td>
-                            <td class="text-end">{{ row.installations }}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-            </div>
+            {% set body %}
+                <div class="ea-prose-scroll mt-0">
+                    <table class="w-100">
+                        <thead>
+                            <tr><th>Image</th><th class="text-end">Tags</th><th class="text-end">Installations</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for row in stats.dockerImages %}
+                                <tr>
+                                    <td><a href="{{ ea_url().unsetAll().setController('App\\Controller\\Admin\\DockerImageCrudController').setAction('detail').setEntityId(row.id) }}">{{ [row.organization, row.repository]|filter(part => part)|join('/') }}</a></td>
+                                    <td class="text-end">{{ row.tags }}</td>
+                                    <td class="text-end">{{ row.installations }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endset %}
+            {{ _self.panel('Docker images', body, null, 'h-100') }}
         </div>
     </div>
 {% endblock %}
