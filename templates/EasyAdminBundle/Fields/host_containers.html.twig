@@ -22,6 +22,9 @@
                 <tr class="{{ container.needsAction ? 'table-warning' }}">
                     <td>
                         <a href="{{ ea_url().unsetAll().setController('App\\Controller\\Admin\\HostContainerCrudController').setAction('detail').setEntityId(container.id) }}"><code>{{ container.name }}</code></a>
+                        {% if container.hostService %}
+                            <twig:ea:Badge variant="info" title="A service of the standard hosting stack or the observability stack">devops</twig:ea:Badge>
+                        {% endif %}
                         {% if container.finding %}
                             <twig:ea:Badge variant="{{ finding_colors[container.finding] }}">{{ container.findingLabel }}</twig:ea:Badge>
                         {% endif %}
