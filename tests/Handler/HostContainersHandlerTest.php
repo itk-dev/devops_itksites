@@ -12,6 +12,7 @@ use App\MessageHandler\ProcessDetectionResultHandler;
 use App\Types\DetectionType;
 use Doctrine\ORM\EntityManagerInterface;
 use Hautelook\AliceBundle\PhpUnit\RefreshDatabaseTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Ulid;
 
@@ -119,6 +120,35 @@ class HostContainersHandlerTest extends KernelTestCase
         ], $this->containers());
     }
 
+    /**
+     * The htdocs of the site links to release 1.4.0, so a container of 1.3.0
+     * is from an old release. Before harvester 2.1.0, the current release is
+     * not known.
+     */
+    #[DataProvider('provideOldRelease')]
+    public function testFindsTheContainersOfAnOldRelease(?string $rootDirRealPath, ?string $expected): void
+    {
+        $this->process(DetectionType::DOCKER, self::SITE_DIR, $this->dockerData('probe', $rootDirRealPath));
+        $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
+            $this->container('probe-phpfpm-1', 'probe', '/data/www/probe_example_com/releases/1.4.0', '2026-12-17T15:29:56Z'),
+            $this->container('probe-old-phpfpm-1', 'probe', '/data/www/probe_example_com/releases/1.3.0', '2026-12-10T15:29:56Z'),
+        ]]);
+
+        $this->assertSame([
+            'probe-old-phpfpm-1' => [$expected, self::SITE_DIR],
+            'probe-phpfpm-1' => [null, self::SITE_DIR],
+        ], $this->containers());
+    }
+
+    /**
+     * @return iterable<string, array{?string, ?string}>
+     */
+    public static function provideOldRelease(): iterable
+    {
+        yield 'current release known' => ['/data/www/probe_example_com/releases/1.4.0', HostContainer::OLD_RELEASE];
+        yield 'current release not known' => [null, null];
+    }
+
     public function testFindsTheProjectsWhoseDirIsGone(): void
     {
         $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
@@ -184,13 +214,13 @@ class HostContainersHandlerTest extends KernelTestCase
      *
      * @return array<string, mixed>
      */
-    private function dockerData(?string $project): array
+    private function dockerData(?string $project, ?string $rootDirRealPath = null): array
     {
         $service = ['name' => 'phpfpm', 'image' => 'itkdev/php8.5-fpm', 'version' => 'alpine', 'ports' => [], 'source' => 'hub', 'state' => 'running', 'labels' => [], 'networks' => ['app'], 'imageId' => 'sha256:probe', 'repoDigests' => [], 'imageLabels' => []];
 
         return null === $project
             ? ['domain' => 'probe.example.com', 'containers' => [$service]]
-            : ['domain' => 'probe.example.com', 'project' => $project, 'containers' => [[...$service, 'profiles' => []]]];
+            : ['domain' => 'probe.example.com', 'project' => $project, ...(null === $rootDirRealPath ? [] : ['rootDirRealPath' => $rootDirRealPath]), 'containers' => [[...$service, 'profiles' => []]]];
     }
 
     /**

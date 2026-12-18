@@ -19,16 +19,19 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  *  1. Restart loop: the container restarted RESTART_LOOP times or more.
  *  2. Ghost: the dir of the compose project is gone from the host.
- *  3. Leftover: the dir now runs as another compose project. The latest docker
+ *  3. Old release: the container runs from <site>/releases/<version>, and the
+ *     latest docker result of the installation shows that its htdocs links to
+ *     another release. Only from harvester 2.1.0, which sends rootDirRealPath.
+ *  4. Leftover: the dir now runs as another compose project. The latest docker
  *     result of the installation names the project of the dir. Before harvester
  *     2.1.0 it does not, and the project with the newest container counts.
- *  4. Orphan: the latest docker result of the installation does not list the
+ *  5. Orphan: the latest docker result of the installation does not list the
  *     service of the container. Only from harvester 2.1.0, whose docker result
  *     lists the services of all profiles.
- *  5. No installation: no installation has the dir of the compose project,
+ *  6. No installation: no installation has the dir of the compose project,
  *     and it is not a service of the host (HostContainer::HOST_SERVICES).
- *  6. Unmanaged: the container has no compose labels.
- *  7. Untagged image: the image has no tag.
+ *  7. Unmanaged: the container has no compose labels.
+ *  8. Untagged image: the image has no tag.
  */
 readonly class HostContainersHandler implements DetectionResultHandlerInterface
 {
@@ -37,6 +40,11 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
      * ponytail: a fixed count, not a rate; compare with the previous result if old counts give false alarms.
      */
     public const int RESTART_LOOP = 10;
+
+    /**
+     * The dir key of a release of a site: <site>/releases/<version>.
+     */
+    private const string RELEASE_DIR = '#^([^/]+)/releases/[^/]+$#';
 
     /**
      * The sites are below this dir, e.g. /data/www or /home/deploy/www.
@@ -87,7 +95,7 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
             }
         }
 
-        /** @var array<string, array{project: ?string, services: ?list<string>}> $composeFiles by root dir */
+        /** @var array<string, array{project: ?string, services: ?list<string>, release: ?string}> $composeFiles by root dir */
         $composeFiles = [];
 
         $this->hostContainerRepository->deleteByServer($server);
@@ -97,7 +105,7 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
             $dir = self::dir($compose);
             $project = isset($compose->project) ? (string) $compose->project : null;
             $installation = null !== $dir ? self::installationFor($dir, $installations) : null;
-            $composeFile = null !== $installation ? $this->composeFile($installation, $composeFiles) : ['project' => null, 'services' => null];
+            $composeFile = null !== $installation ? $this->composeFile($installation, $composeFiles) : ['project' => null, 'services' => null, 'release' => null];
 
             $container = new HostContainer()
                 ->setServer($server)
@@ -119,6 +127,7 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
                 $container->getRestartCount() >= self::RESTART_LOOP => HostContainer::RESTART_LOOP,
                 null !== $compose && false === ($compose->workingDirExists ?? true) => HostContainer::GHOST,
                 null === $dir || null === $project => HostContainer::UNMANAGED,
+                null !== $composeFile['release'] && 1 === preg_match(self::RELEASE_DIR, self::dirKey($dir)) && self::dirKey($dir) !== $composeFile['release'] => HostContainer::OLD_RELEASE,
                 null !== $composeFile['project']
                     ? $project !== $composeFile['project']
                     : max($newest[self::dirKey($dir)]) > $newest[self::dirKey($dir)][$project] => HostContainer::LEFTOVER,
@@ -140,13 +149,14 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
 
     /**
      * The project and the services of the compose file of the installation,
+     * and the dir key of the real path of the installation (the current release),
      * from its latest docker result. Each is null when it is not known: without
      * a docker result, before harvester 2.1.0, or when compose could not read the
      * file ("unknown" project, no services).
      *
-     * @param array<string, array{project: ?string, services: ?list<string>}> $composeFiles by root dir, filled on demand
+     * @param array<string, array{project: ?string, services: ?list<string>, release: ?string}> $composeFiles by root dir, filled on demand
      *
-     * @return array{project: ?string, services: ?list<string>}
+     * @return array{project: ?string, services: ?list<string>, release: ?string}
      */
     private function composeFile(Installation $installation, array &$composeFiles): array
     {
@@ -167,6 +177,7 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
             $composeFiles[$rootDir] = [
                 'project' => $project,
                 'services' => null === $project || [] === $services ? null : $services,
+                'release' => is_string($data->rootDirRealPath ?? null) ? self::dirKey($data->rootDirRealPath) : null,
             ];
         }
 
@@ -187,7 +198,7 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
             return $installations[$key];
         }
 
-        if (1 === preg_match('#^([^/]+)/releases/[^/]+$#', $key, $matches)) {
+        if (1 === preg_match(self::RELEASE_DIR, $key, $matches)) {
             return $installations[$matches[1].'/htdocs'] ?? $installations[$matches[1]] ?? null;
         }
 

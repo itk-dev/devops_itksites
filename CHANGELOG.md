@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#208](https://github.com/itk-dev/devops_itksites/pull/208)
+  New container finding "Old release": a container of a release of a site that
+  is not the release that `htdocs` links to. It needs `rootDirRealPath` in the
+  docker result of harvester 2.1.0
 - [#207](https://github.com/itk-dev/devops_itksites/pull/207)
   Do not give the "No installation" finding to the services of the standard
   hosting stack and the observability stack. Each other container without an
