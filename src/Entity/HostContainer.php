@@ -40,7 +40,7 @@ class HostContainer extends AbstractBaseEntity implements \Stringable
 
     /**
      * A compose project in a dir that is not an installation, and not a service
-     * of the host in HostContainersHandler::HOST_SERVICES.
+     * of the host in HOST_SERVICES.
      */
     public const string NO_INSTALLATION = 'no_installation';
 
@@ -65,6 +65,20 @@ class HostContainer extends AbstractBaseEntity implements \Stringable
         'No installation' => self::NO_INSTALLATION,
         'Not compose' => self::UNMANAGED,
         'Untagged image' => self::UNTAGGED_IMAGE,
+    ];
+
+    /**
+     * The services of the host, by compose project: the standard hosting stack
+     * and the observability stack. They are not installations, but they have no
+     * "No installation" finding. Each other container without an installation has it.
+     */
+    public const array HOST_SERVICES = [
+        // Standard hosting stack.
+        'traefik' => ['traefik', 'socket-proxy'],
+        // Observability stack.
+        'node-exporter' => ['node-exporter', 'nginx'],
+        'obs-alloy' => ['alloy'],
+        'postfix-exporter' => ['postfix-exporter', 'nginx'],
     ];
 
     #[ORM\ManyToOne(targetEntity: Server::class, inversedBy: 'hostContainers')]
@@ -305,6 +319,15 @@ class HostContainer extends AbstractBaseEntity implements \Stringable
     public function getFinding(): ?string
     {
         return $this->finding;
+    }
+
+    /**
+     * Whether the container is a service of the host, in HOST_SERVICES.
+     */
+    public function isHostService(): bool
+    {
+        return null !== $this->composeProject
+            && in_array($this->composeService, self::HOST_SERVICES[$this->composeProject] ?? [], true);
     }
 
     /**

@@ -443,6 +443,29 @@ class AdminSmokeTest extends WebTestCase
     }
 
     /**
+     * The services of the host stacks have a "devops" badge on the Containers tab of the server.
+     */
+    public function testServerContainersMarkTheHostServices(): void
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $client->loginUser($entityManager->getRepository(User::class)->findOneBy([]));
+        $server = $entityManager->getRepository(Server::class)->findOneBy(['name' => 'web-prod-01.example.com']);
+
+        $client->request('GET', static::getContainer()->get(AdminUrlGenerator::class)
+            ->setController(ServerCrudController::class)
+            ->setAction(Crud::PAGE_DETAIL)
+            ->setEntityId($server->getId())
+            ->generateUrl());
+
+        $this->assertResponseIsSuccessful();
+        $devops = $client->getCrawler()->filter('table tr')->reduce(
+            static fn (Crawler $row): bool => str_contains($row->text(), 'devops'),
+        )->each(static fn (Crawler $row): string => $row->filter('code')->first()->text());
+        $this->assertSame(['traefik'], $devops);
+    }
+
+    /**
      * @return iterable<string, array{class-string, class-string, array<string, string>, list<string>, list<string>}>
      */
     public static function traefikRoutesProvider(): iterable
@@ -452,7 +475,7 @@ class AdminSmokeTest extends WebTestCase
         yield 'Server' => [ServerCrudController::class, Server::class, [], ['clean', 'clean-http', 'node-exporter'], []];
         yield 'Installation' => [InstallationCrudController::class, Installation::class, $cleanDir, ['clean', 'clean-http'], ['node-exporter']];
         yield 'Site' => [SiteCrudController::class, Site::class, $cleanDir, ['clean', 'clean-http'], ['node-exporter']];
-        yield 'Server containers' => [ServerCrudController::class, Server::class, [], ['clean-phpfpm-1', 'clean-old-supervisor-1', 'adhoc-debug'], []];
+        yield 'Server containers' => [ServerCrudController::class, Server::class, [], ['clean-phpfpm-1', 'clean-old-supervisor-1', 'adhoc-debug', 'traefik'], []];
         yield 'Installation containers' => [InstallationCrudController::class, Installation::class, $cleanDir, ['clean-phpfpm-1', 'clean-old-supervisor-1'], ['adhoc-debug']];
         yield 'Site containers' => [SiteCrudController::class, Site::class, $cleanDir, ['clean-phpfpm-1', 'clean-old-supervisor-1'], ['adhoc-debug']];
         yield 'Domain' => [DomainCrudController::class, Domain::class, ['address' => 'clean.example.com'], ['clean', 'clean-http'], ['node-exporter']];

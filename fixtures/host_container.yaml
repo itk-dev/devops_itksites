@@ -26,6 +26,18 @@ parameters:
                   workingDir: "/data/www/clean_example_com/htdocs"
                   workingDirExists: true
                   workingDirRealPath: "/data/www/clean_example_com/htdocs"
+            - name: "traefik"
+              image: "traefik:v3.8"
+              imageTags: ["traefik:v3.8"]
+              state: "running"
+              restartCount: 0
+              createdAt: "2026-12-17T15:29:56Z"
+              compose:
+                  project: "traefik"
+                  service: "traefik"
+                  workingDir: "/data/traefik"
+                  workingDirExists: true
+                  workingDirRealPath: "/data/traefik"
             - name: "adhoc-debug"
               image: "alpine:3"
               imageTags: ["alpine:3"]
@@ -81,3 +93,14 @@ App\Entity\HostContainer:
         state: "exited"
         containerCreatedAt: "<(new DateTimeImmutable('2026-11-02T08:00:00Z'))>"
         finding: "unmanaged"
+    host_container/traefik:
+        server: "@server/web-prod-01"
+        detectionResult: "@detection_result/containers-web-prod-01"
+        name: "traefik"
+        image: "traefik:v3.8"
+        imageTags: ["traefik:v3.8"]
+        state: "running"
+        containerCreatedAt: "<(new DateTimeImmutable('2026-12-17T15:29:56Z'))>"
+        composeProject: "traefik"
+        composeService: "traefik"
+        workingDir: "/data/traefik"

@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#207](https://github.com/itk-dev/devops_itksites/pull/207)
   Do not give the "No installation" finding to the services of the standard
   hosting stack and the observability stack. Each other container without an
-  installation has it, also outside `/data/www`
+  installation has it, also outside `/data/www`. The Containers tab of the
+  server shows a "devops" badge on the services of the host stacks
 
 ## [1.25.0] - 2026-12-18
 

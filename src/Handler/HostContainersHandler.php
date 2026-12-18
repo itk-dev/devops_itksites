@@ -26,7 +26,7 @@ use Doctrine\ORM\EntityManagerInterface;
  *     service of the container. Only from harvester 2.1.0, whose docker result
  *     lists the services of all profiles.
  *  5. No installation: no installation has the dir of the compose project,
- *     and the project and service are not in HOST_SERVICES.
+ *     and it is not a service of the host (HostContainer::HOST_SERVICES).
  *  6. Unmanaged: the container has no compose labels.
  *  7. Untagged image: the image has no tag.
  */
@@ -37,20 +37,6 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
      * ponytail: a fixed count, not a rate; compare with the previous result if old counts give false alarms.
      */
     public const int RESTART_LOOP = 10;
-
-    /**
-     * The services of the host, by compose project: the standard hosting stack
-     * and the observability stack. They are not installations, but they have no
-     * "No installation" finding. Each other container without an installation has it.
-     */
-    public const array HOST_SERVICES = [
-        // Standard hosting stack.
-        'traefik' => ['traefik', 'socket-proxy'],
-        // Observability stack.
-        'node-exporter' => ['node-exporter', 'nginx'],
-        'obs-alloy' => ['alloy'],
-        'postfix-exporter' => ['postfix-exporter', 'nginx'],
-    ];
 
     /**
      * The sites are below this dir, e.g. /data/www or /home/deploy/www.
@@ -137,7 +123,7 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
                     ? $project !== $composeFile['project']
                     : max($newest[self::dirKey($dir)]) > $newest[self::dirKey($dir)][$project] => HostContainer::LEFTOVER,
                 null !== $composeFile['services'] && !in_array($container->getComposeService(), $composeFile['services'], true) => HostContainer::ORPHAN,
-                null === $installation && !in_array($container->getComposeService(), self::HOST_SERVICES[$project] ?? [], true) => HostContainer::NO_INSTALLATION,
+                null === $installation && !$container->isHostService() => HostContainer::NO_INSTALLATION,
                 [] === $container->getImageTags() => HostContainer::UNTAGGED_IMAGE,
                 default => null,
             });
