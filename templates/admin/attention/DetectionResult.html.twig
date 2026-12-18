@@ -1,0 +1,18 @@
+{# @var entity \App\Entity\DetectionResult #}
+{% set danger = [] %}
+{% set warning = [] %}
+
+{% if entity.processingErrors is not empty %}
+    {% set danger = danger|merge(['Processing errors: ' ~ entity.processingErrors|length ~ '. See the Messages tab.']) %}
+{% endif %}
+{% if entity.errors is not empty %}
+    {% set danger = danger|merge(['Harvester errors: ' ~ entity.errors|length ~ '. See the Messages tab.']) %}
+{% endif %}
+{% if entity.warnings is not empty %}
+    {% set warning = warning|merge(['Harvester warnings: ' ~ entity.warnings|length ~ '. See the Messages tab.']) %}
+{% endif %}
+{% if entity.processedAt is null %}
+    {% set warning = warning|merge(['The result is not processed. It waits in the queue.']) %}
+{% endif %}
+
+{{ include('admin/attention/_alerts.html.twig', {danger: danger, warning: warning}, with_context: false) }}

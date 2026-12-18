@@ -1,5 +1,6 @@
 {# @var field \EasyCorp\Bundle\EasyAdminBundle\Dto\FieldDto #}
-{# A table of App\Entity\TraefikRouter. With "groupBySite", one group for each installation, and the routes of the server last. #}
+{# A table of App\Entity\TraefikRouter. With "groupBySite", one group for each installation, and the routes of the server last.
+   A route with errors has a highlighted row. #}
 {% set group_by_site = field.customOptions.get('groupBySite') %}
 {% set routers = group_by_site
     ? field.value|sort((a, b) => (a.installation ? '0' ~ a.installation.rootDir : '1') <=> (b.installation ? '0' ~ b.installation.rootDir : '1'))
@@ -35,7 +36,7 @@
                         </th>
                     </tr>
                 {% endif %}
-                <tr>
+                <tr class="{{ router.errors is not empty ? 'table-warning' }}">
                     <td>
                         <code>{{ router.name }}</code>
                         <span class="text-body-secondary">@{{ router.provider }}</span>

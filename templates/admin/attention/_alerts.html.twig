@@ -1,0 +1,18 @@
+{#
+    The items that need action on a detail page. Variables: danger and warning,
+    lists of messages. An empty list shows no alert.
+#}
+{% if danger|default([]) is not empty %}
+    <twig:ea:Alert variant="danger" icon="fa fa-circle-exclamation" title="Needs action">
+        <ul class="mb-0">
+            {% for message in danger %}<li>{{ message }}</li>{% endfor %}
+        </ul>
+    </twig:ea:Alert>
+{% endif %}
+{% if warning|default([]) is not empty %}
+    <twig:ea:Alert variant="warning" icon="fa fa-triangle-exclamation" title="Examine">
+        <ul class="mb-0">
+            {% for message in warning %}<li>{{ message }}</li>{% endfor %}
+        </ul>
+    </twig:ea:Alert>
+{% endif %}

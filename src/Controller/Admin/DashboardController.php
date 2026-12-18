@@ -99,6 +99,8 @@ class DashboardController extends AbstractDashboardController
             // (each CRUD controller can override this value if needed)
             ->setDateTimeFormat('yyyy-MM-dd HH:mm:ss')
             ->setPageTitle('detail', '%entity_label_singular%: %entity_as_string%')
+            // Shows the items that need action above the fields of a detail page.
+            ->overrideTemplate('crud/detail', 'admin/detail.html.twig')
         ;
     }
 }

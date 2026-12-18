@@ -1,0 +1,16 @@
+{# @var entity \App\Entity\Package #}
+{# Also for the entities with advisories, but no warning of their own: PackageVersion, Module and ModuleVersion. #}
+{% set danger = [] %}
+{% set warning = [] %}
+
+{% if entity.advisories is not empty %}
+    {% set danger = danger|merge(['Advisories: ' ~ entity.advisories|length ~ '. See the Advisories tab.']) %}
+{% endif %}
+{% if entity.warning ?? null %}
+    {% set warning = warning|merge([entity.warning]) %}
+{% endif %}
+{% if entity.drupalInsecure ?? false %}
+    {% set danger = danger|merge(['Drupal.org marks this release as insecure.']) %}
+{% endif %}
+
+{{ include('admin/attention/_alerts.html.twig', {danger: danger, warning: warning}, with_context: false) }}
