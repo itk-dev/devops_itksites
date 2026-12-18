@@ -632,14 +632,14 @@ App\Entity\Site:
         detectionResult: "@detection_result/docker-shop-stg"
         installation: "@installation/shop-stg"
         type: "docker"
-        phpVersion: "8.3"
+        phpVersion: "8.3.30"
         __calls:
             - addDomain: ["@domain/stg.shop.example.com"]
     site/shop-prod:
         detectionResult: "@detection_result/docker-shop-prod"
         installation: "@installation/shop-prod"
         type: "docker"
-        phpVersion: "8.3"
+        phpVersion: "8.3.30"
         __calls:
             - addDomain: ["@domain/shop.example.com"]
             - addDomain: ["@domain/www.shop.example.com"]
@@ -647,14 +647,14 @@ App\Entity\Site:
         detectionResult: "@detection_result/docker-clean"
         installation: "@installation/clean"
         type: "docker"
-        phpVersion: "8.4"
+        phpVersion: "8.4.5"
         __calls:
             - addDomain: ["@domain/clean.example.com"]
     site/intranet:
         detectionResult: "@detection_result/docker-intranet"
         installation: "@installation/intranet"
         type: "docker"
-        phpVersion: "8.3"
+        phpVersion: "8.3.30"
         __calls:
             - addDomain: ["@domain/intranet.example.com"]
     # Served from a sub directory of the installation.
