@@ -28,7 +28,7 @@ services:
       start_interval: 1s
 
   supervisor:
-    image: itkdev/supervisor-php8.4:alpine
+    image: itkdev/supervisor-php8.5:alpine
     restart: unless-stopped
     stop_grace_period: 20s
     environment:
