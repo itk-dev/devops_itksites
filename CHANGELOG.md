@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.26.0] - 2026-12-18
+
 - [#210](https://github.com/itk-dev/devops_itksites/pull/210)
   Add the GPU exporter to the services of the host stacks. Link a compose
   project in a dir below an installation, e.g. `htdocs/grafana`, to the
@@ -595,7 +597,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.0] - 2022-09-15
 
-[Unreleased]: https://github.com/itk-dev/devops_itksites/compare/1.25.0...HEAD
+[Unreleased]: https://github.com/itk-dev/devops_itksites/compare/1.26.0...HEAD
+[1.26.0]: https://github.com/itk-dev/devops_itksites/compare/1.25.0...1.26.0
 [1.25.0]: https://github.com/itk-dev/devops_itksites/compare/1.24.0...1.25.0
 [1.24.0]: https://github.com/itk-dev/devops_itksites/compare/1.23.0...1.24.0
 [1.23.0]: https://github.com/itk-dev/devops_itksites/compare/1.22.0...1.23.0
