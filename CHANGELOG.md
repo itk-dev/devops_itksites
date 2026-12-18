@@ -8,8 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 - [#207](https://github.com/itk-dev/devops_itksites/pull/207)
-  Give the "No installation" finding only to compose projects below `/www/`.
-  A project in another dir, e.g. `/data/traefik`, is a service of the host
+  Do not give the "No installation" finding to the services of the standard
+  hosting stack and the observability stack. Each other container without an
+  installation has it, also outside `/data/www`
 
 ## [1.25.0] - 2026-12-18
 

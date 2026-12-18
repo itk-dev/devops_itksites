@@ -46,8 +46,11 @@ class HostContainersHandlerTest extends KernelTestCase
             $this->container('probe-supervisor-1', 'probe', self::DOCKER_DIR, '2026-09-30T21:53:31Z'),
             $this->container('gone-phpfpm-1', 'gone', '/data/www/gone/htdocs', '2026-01-01T00:00:00Z'),
             $this->container('adhoc', null, null, '2026-01-01T00:00:00Z'),
-            // A service of the host, outside the dir of the sites.
-            $this->container('traefik', 'traefik', '/data/traefik', '2026-01-01T00:00:00Z'),
+            // A service of the host, and an unknown service in its project.
+            $this->container('traefik', 'traefik', '/data/traefik', '2026-01-01T00:00:00Z', service: 'traefik'),
+            $this->container('traefik-miner-1', 'traefik', '/data/traefik', '2026-01-01T00:00:00Z', service: 'miner'),
+            // An unknown project outside the dir of the sites.
+            $this->container('rogue-app-1', 'rogue', '/data/rogue', '2026-01-01T00:00:00Z'),
         ]]);
 
         $this->assertSame([
@@ -57,7 +60,9 @@ class HostContainersHandlerTest extends KernelTestCase
             'probe-stg-phpfpm-1' => [null, self::SITE_DIR],
             'probe-stg-worker-1' => [HostContainer::RESTART_LOOP, self::SITE_DIR],
             'probe-supervisor-1' => [HostContainer::LEFTOVER, self::SITE_DIR],
+            'rogue-app-1' => [HostContainer::NO_INSTALLATION, null],
             'traefik' => [null, null],
+            'traefik-miner-1' => [HostContainer::NO_INSTALLATION, null],
         ], $this->containers());
     }
 
