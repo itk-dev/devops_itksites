@@ -71,7 +71,7 @@ class AdminSmokeTest extends WebTestCase
         $client->request('GET', '/admin');
 
         $this->assertResponseIsSuccessful();
-        $this->assertAnySelectorTextContains('h3', 'Repositories to upgrade');
+        $this->assertAnySelectorTextContains('.form-fieldset-title-content', 'Repositories to upgrade');
     }
 
     /**
