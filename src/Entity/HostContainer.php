@@ -64,7 +64,7 @@ class HostContainer extends AbstractBaseEntity implements \Stringable
     /**
      * The installation in the working dir of the compose project.
      */
-    #[ORM\ManyToOne(targetEntity: Installation::class)]
+    #[ORM\ManyToOne(targetEntity: Installation::class, inversedBy: 'hostContainers')]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Installation $installation = null;
 
@@ -291,6 +291,16 @@ class HostContainer extends AbstractBaseEntity implements \Stringable
     public function getFinding(): ?string
     {
         return $this->finding;
+    }
+
+    /**
+     * The label of the finding in FINDINGS. Null when the container has no finding.
+     */
+    public function getFindingLabel(): ?string
+    {
+        $label = array_search($this->finding, self::FINDINGS, true);
+
+        return false === $label ? null : $label;
     }
 
     public function setFinding(?string $finding): self

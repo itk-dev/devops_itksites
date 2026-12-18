@@ -26,6 +26,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\CodeEditorField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\Field;
 
 /**
  * @extends AbstractCrudController<Installation>
@@ -71,6 +72,7 @@ class InstallationCrudController extends AbstractCrudController
         yield CodeEditorField::new('gitChanges')->hideOnIndex();
         yield AssociationField::new('sites')->hideOnIndex();
         yield TraefikRoutersField::new('traefikRouters', 'Traefik routes')->onlyOnDetail();
+        yield Field::new('hostContainers', 'Containers')->setTemplatePath('EasyAdminBundle/Fields/host_containers.html.twig')->onlyOnDetail();
         yield RootDirField::new('rootDir')->setColumns(12);
         yield ServerTypeField::new('server.type')->setLabel('Type')->setSortable(true);
         yield AssociationField::new('server');
