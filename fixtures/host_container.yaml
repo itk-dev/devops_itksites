@@ -1,0 +1,83 @@
+# Docker containers. Harvester 2.x sends them for each server, with root dir "/".
+parameters:
+    containers_web_prod_01:
+        containers:
+            - name: "clean-phpfpm-1"
+              image: "itkdev/php8.4-fpm:alpine"
+              imageTags: ["itkdev/php8.4-fpm:alpine"]
+              state: "running"
+              restartCount: 0
+              createdAt: "2026-12-17T15:29:56Z"
+              compose:
+                  project: "clean"
+                  service: "phpfpm"
+                  workingDir: "/data/www/clean_example_com/htdocs"
+                  workingDirExists: true
+                  workingDirRealPath: "/data/www/clean_example_com/htdocs"
+            - name: "clean-old-supervisor-1"
+              image: "itkdev/supervisor-php8.3:alpine"
+              imageTags: []
+              state: "restarting"
+              restartCount: 4211
+              createdAt: "2026-09-30T21:53:31Z"
+              compose:
+                  project: "clean-old"
+                  service: "supervisor"
+                  workingDir: "/data/www/clean_example_com/htdocs"
+                  workingDirExists: true
+                  workingDirRealPath: "/data/www/clean_example_com/htdocs"
+            - name: "adhoc-debug"
+              image: "alpine:3"
+              imageTags: ["alpine:3"]
+              state: "exited"
+              restartCount: 0
+              createdAt: "2026-11-02T08:00:00Z"
+              compose: null
+
+App\Entity\DetectionResult:
+    detection_result/containers-web-prod-01:
+        server: "@server/web-prod-01"
+        type: "containers"
+        rootDir: "/"
+        harvesterVersion: "2.0.0"
+        data: "<json_encode(<{containers_web_prod_01}>, 64)>"
+        __calls:
+            - generateHash: []
+            - setLastContact: []
+
+App\Entity\HostContainer:
+    host_container/clean-phpfpm:
+        server: "@server/web-prod-01"
+        detectionResult: "@detection_result/containers-web-prod-01"
+        installation: "@installation/clean"
+        name: "clean-phpfpm-1"
+        image: "itkdev/php8.4-fpm:alpine"
+        imageTags: ["itkdev/php8.4-fpm:alpine"]
+        state: "running"
+        containerCreatedAt: "<(new DateTimeImmutable('2026-12-17T15:29:56Z'))>"
+        composeProject: "clean"
+        composeService: "phpfpm"
+        workingDir: "/data/www/clean_example_com/htdocs"
+    host_container/clean-old-supervisor:
+        server: "@server/web-prod-01"
+        detectionResult: "@detection_result/containers-web-prod-01"
+        installation: "@installation/clean"
+        name: "clean-old-supervisor-1"
+        image: "itkdev/supervisor-php8.3:alpine"
+        state: "restarting"
+        exitCode: 1
+        restartCount: 4211
+        containerCreatedAt: "<(new DateTimeImmutable('2026-09-30T21:53:31Z'))>"
+        composeProject: "clean-old"
+        composeService: "supervisor"
+        workingDir: "/data/www/clean_example_com/htdocs"
+        finding: "restart_loop"
+    host_container/adhoc-debug:
+        server: "@server/web-prod-01"
+        detectionResult: "@detection_result/containers-web-prod-01"
+        name: "adhoc-debug"
+        image: "alpine:3"
+        imageTags: ["alpine:3"]
+        state: "exited"
+        containerCreatedAt: "<(new DateTimeImmutable('2026-11-02T08:00:00Z'))>"
+        finding: "unmanaged"

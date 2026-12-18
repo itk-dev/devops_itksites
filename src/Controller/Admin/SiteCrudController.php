@@ -31,6 +31,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\Field;
 
 /**
  * @extends AbstractCrudController<Site>
@@ -77,6 +78,7 @@ class SiteCrudController extends AbstractCrudController
         yield AdvisoryCountField::new('advisoryCount')->setLabel('Adv.')->setSortable(true);
         yield AssociationField::new('domains')->hideOnIndex();
         yield TraefikRoutersField::new('traefikRouters', 'Traefik routes')->onlyOnDetail();
+        yield Field::new('hostContainers', 'Containers')->setTemplatePath('EasyAdminBundle/Fields/host_containers.html.twig')->onlyOnDetail();
         yield SiteTypeField::new('type')->setLabel('Stack');
         yield ConfigFilePathField::new('configFilePath')->setColumns(12)->hideOnIndex();
         yield RootDirField::new('rootDir')->setColumns(12)->hideOnIndex();

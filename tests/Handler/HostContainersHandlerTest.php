@@ -1,0 +1,207 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Handler;
+
+use App\Entity\DetectionResult;
+use App\Entity\HostContainer;
+use App\Entity\Server;
+use App\Message\ProcessDetectionResult;
+use App\MessageHandler\ProcessDetectionResultHandler;
+use App\Types\DetectionType;
+use Doctrine\ORM\EntityManagerInterface;
+use Hautelook\AliceBundle\PhpUnit\RefreshDatabaseTrait;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Uid\Ulid;
+
+class HostContainersHandlerTest extends KernelTestCase
+{
+    use RefreshDatabaseTrait;
+
+    private const string SITE_DIR = '/data/www/probe_example_com/htdocs';
+    // Docker reports the dir that compose ran in, here by a symlink to /data/www.
+    private const string DOCKER_DIR = '/home/deploy/www/probe_example_com/htdocs';
+
+    private EntityManagerInterface $entityManager;
+    private string $serverId;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        // A server without results of its own.
+        $this->serverId = (string) $this->entityManager->getRepository(Server::class)->findOneBy(['name' => 'gpu-01.example.com'])->getId();
+
+        $this->process(DetectionType::DIRECTORY, '/data/www', [self::SITE_DIR], '1.0.0', new \DateTimeImmutable('-1 day'));
+    }
+
+    public function testGivesEachContainerItsMostSevereFinding(): void
+    {
+        $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
+            $this->container('probe-stg-phpfpm-1', 'probe-stg', self::DOCKER_DIR, '2026-12-17T15:29:56Z'),
+            $this->container('probe-stg-worker-1', 'probe-stg', self::DOCKER_DIR, '2026-12-17T15:29:56Z', restartCount: 4211),
+            $this->container('probe-stg-cron-1', 'probe-stg', self::DOCKER_DIR, '2026-12-17T15:29:56Z', imageTags: []),
+            // An older project in the same dir, with no restarts of its own.
+            $this->container('probe-supervisor-1', 'probe', self::DOCKER_DIR, '2026-09-30T21:53:31Z'),
+            $this->container('gone-phpfpm-1', 'gone', '/data/www/gone/htdocs', '2026-01-01T00:00:00Z'),
+            $this->container('adhoc', null, null, '2026-01-01T00:00:00Z'),
+        ]]);
+
+        $this->assertSame([
+            'adhoc' => [HostContainer::UNMANAGED, null],
+            'gone-phpfpm-1' => [HostContainer::NO_INSTALLATION, null],
+            'probe-stg-cron-1' => [HostContainer::UNTAGGED_IMAGE, self::SITE_DIR],
+            'probe-stg-phpfpm-1' => [null, self::SITE_DIR],
+            'probe-stg-worker-1' => [HostContainer::RESTART_LOOP, self::SITE_DIR],
+            'probe-supervisor-1' => [HostContainer::LEFTOVER, self::SITE_DIR],
+        ], $this->containers());
+    }
+
+    /**
+     * The docker result names the project of the dir and lists its services, so
+     * the newer containers of the old project and the worker of a removed
+     * service are found.
+     */
+    public function testUsesTheProjectAndTheServicesOfTheDockerResult(): void
+    {
+        $this->process(DetectionType::DOCKER, self::SITE_DIR, $this->dockerData('probe-stg'));
+        $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
+            $this->container('probe-phpfpm-1', 'probe', self::DOCKER_DIR, '2026-12-18T08:00:00Z'),
+            $this->container('probe-stg-phpfpm-1', 'probe-stg', self::DOCKER_DIR, '2026-12-17T15:29:56Z'),
+            $this->container('probe-stg-worker-1', 'probe-stg', self::DOCKER_DIR, '2026-12-17T15:29:56Z', service: 'worker'),
+        ]]);
+
+        $this->assertSame([
+            'probe-phpfpm-1' => [HostContainer::LEFTOVER, self::SITE_DIR],
+            'probe-stg-phpfpm-1' => [null, self::SITE_DIR],
+            'probe-stg-worker-1' => [HostContainer::ORPHAN, self::SITE_DIR],
+        ], $this->containers());
+    }
+
+    /**
+     * Before harvester 2.1.0, the docker result has no project and lists only
+     * the services of the active profiles, so a service is not an orphan.
+     */
+    public function testFindsNoOrphansWithAnOlderDockerResult(): void
+    {
+        $this->process(DetectionType::DOCKER, self::SITE_DIR, $this->dockerData(null));
+        $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
+            $this->container('probe-stg-worker-1', 'probe-stg', self::DOCKER_DIR, '2026-12-17T15:29:56Z', service: 'worker'),
+        ]]);
+
+        $this->assertSame(['probe-stg-worker-1' => [null, self::SITE_DIR]], $this->containers());
+    }
+
+    public function testFindsTheProjectsWhoseDirIsGone(): void
+    {
+        $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
+            $this->container('removed-phpfpm-1', 'removed', '/data/www/removed/htdocs', '2026-01-01T00:00:00Z', dirExists: false),
+        ]]);
+
+        $this->assertSame(['removed-phpfpm-1' => [HostContainer::GHOST, null]], $this->containers());
+    }
+
+    public function testReplacesTheContainersOfTheServer(): void
+    {
+        $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
+            $this->container('probe-supervisor-1', 'probe', self::DOCKER_DIR, '2026-09-30T21:53:31Z'),
+        ]]);
+        $this->process(DetectionType::CONTAINERS, '/', ['containers' => []]);
+
+        $this->assertSame([], $this->containers());
+    }
+
+    public function testRecordsAResultWithoutContainers(): void
+    {
+        $id = $this->process(DetectionType::CONTAINERS, '/', ['routers' => []]);
+
+        $this->entityManager->clear();
+        $this->assertSame(['The data has no containers'], $this->entityManager->find(DetectionResult::class, new Ulid($id))->getProcessingErrors());
+    }
+
+    /**
+     * @param list<string> $imageTags
+     *
+     * @return array<string, mixed>
+     */
+    private function container(string $name, ?string $project, ?string $dir, string $createdAt, int $restartCount = 0, array $imageTags = ['itkdev/php8.5-fpm:alpine'], string $service = 'phpfpm', bool $dirExists = true): array
+    {
+        return [
+            'id' => hash('sha256', $name),
+            'name' => $name,
+            'image' => 'itkdev/php8.5-fpm:alpine',
+            'imageId' => 'sha256:probe',
+            'imageTags' => $imageTags,
+            'state' => 'running',
+            'exitCode' => 0,
+            'restartCount' => $restartCount,
+            'restartPolicy' => 'unless-stopped',
+            'createdAt' => $createdAt,
+            'startedAt' => $createdAt,
+            'finishedAt' => null,
+            'compose' => null === $project ? null : [
+                'project' => $project,
+                'service' => $service,
+                'workingDir' => $dir,
+                'workingDirExists' => $dirExists,
+                // The host resolves the symlink in DOCKER_DIR to the dir of the installation.
+                'workingDirRealPath' => $dirExists && null !== $dir ? str_replace('/home/deploy/www/', '/data/www/', $dir) : null,
+                'configFiles' => [$dir.'/docker-compose.yml'],
+            ],
+        ];
+    }
+
+    /**
+     * A docker result with the phpfpm service. Harvester 2.1.0 adds the project
+     * and the profiles of each service.
+     *
+     * @return array<string, mixed>
+     */
+    private function dockerData(?string $project): array
+    {
+        $service = ['name' => 'phpfpm', 'image' => 'itkdev/php8.5-fpm', 'version' => 'alpine', 'ports' => [], 'source' => 'hub', 'state' => 'running', 'labels' => [], 'networks' => ['app'], 'imageId' => 'sha256:probe', 'repoDigests' => [], 'imageLabels' => []];
+
+        return null === $project
+            ? ['domain' => 'probe.example.com', 'containers' => [$service]]
+            : ['domain' => 'probe.example.com', 'project' => $project, 'containers' => [[...$service, 'profiles' => []]]];
+    }
+
+    /**
+     * @return array<string, array{?string, ?string}> finding and installation root dir, by container name
+     */
+    private function containers(): array
+    {
+        $this->entityManager->clear();
+        $containers = [];
+        foreach ($this->entityManager->getRepository(HostContainer::class)->findBy(['server' => $this->serverId], ['name' => 'ASC']) as $container) {
+            $containers[$container->getName()] = [$container->getFinding(), $container->getInstallation()?->getRootDir()];
+        }
+
+        return $containers;
+    }
+
+    /**
+     * @param array<mixed> $data
+     */
+    private function process(string $type, string $rootDir, array $data, string $harvesterVersion = '2.0.0', ?\DateTimeImmutable $lastContact = null): string
+    {
+        $server = $this->entityManager->getRepository(Server::class)->find($this->serverId);
+
+        $detectionResult = new DetectionResult();
+        $detectionResult->setType($type);
+        $detectionResult->setRootDir($rootDir);
+        $detectionResult->setServer($server);
+        $detectionResult->setHarvesterVersion($harvesterVersion);
+        $detectionResult->setData(json_encode($data, JSON_THROW_ON_ERROR));
+        $detectionResult->generateHash();
+        $detectionResult->setLastContact($lastContact);
+        $this->entityManager->persist($detectionResult);
+        $this->entityManager->flush();
+
+        $id = (string) $detectionResult->getId();
+        self::getContainer()->get(ProcessDetectionResultHandler::class)(new ProcessDetectionResult(new Ulid($id)));
+
+        return $id;
+    }
+}

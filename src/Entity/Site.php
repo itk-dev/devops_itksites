@@ -196,6 +196,16 @@ class Site extends AbstractHandlerResult implements \Stringable
         return $this->installation->getTraefikRouters();
     }
 
+    /**
+     * The Docker containers of the installation of the site.
+     *
+     * @return Collection<int, HostContainer>
+     */
+    public function getHostContainers(): Collection
+    {
+        return $this->installation->getHostContainers();
+    }
+
     public function setInstallation(Installation $installation): self
     {
         $this->installation = $installation;
