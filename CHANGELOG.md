@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#199](https://github.com/itk-dev/devops_itksites/pull/199)
+  Show the full PHP version of docker sites, e.g. 8.4.29, from the `php` and
+  `symfony` results. The image name gives the version only when no result has
+  it. The semver filters read a version as a prefix: `= 8.4` finds 8.4.29
 ## [1.24.0] - 2026-12-16
 
 - [#197](https://github.com/itk-dev/devops_itksites/pull/197)
