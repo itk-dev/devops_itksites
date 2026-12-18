@@ -270,11 +270,14 @@ final readonly class DashboardStats
     }
 
     /**
-     * The end of security support of a PHP version, or null when unknown.
+     * The end of security support of a PHP version such as "8.4" or "8.4.28",
+     * or null when unknown.
      */
     public static function phpEol(string $version): ?\DateTimeImmutable
     {
-        return isset(self::PHP_EOL[$version]) ? new \DateTimeImmutable(self::PHP_EOL[$version]) : null;
+        $minor = implode('.', array_slice(explode('.', $version), 0, 2));
+
+        return isset(self::PHP_EOL[$minor]) ? new \DateTimeImmutable(self::PHP_EOL[$minor]) : null;
     }
 
     /**
