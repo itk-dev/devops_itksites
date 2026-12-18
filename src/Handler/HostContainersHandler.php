@@ -7,6 +7,7 @@ namespace App\Handler;
 use App\Entity\DetectionResult;
 use App\Entity\HostContainer;
 use App\Entity\Installation;
+use App\Repository\DetectionResultRepository;
 use App\Repository\HostContainerRepository;
 use App\Types\DetectionType;
 use Doctrine\ORM\EntityManagerInterface;
@@ -18,9 +19,11 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  *  1. Restart loop: the container restarted RESTART_LOOP times or more.
  *  2. Leftover: another compose project in the same dir has newer containers.
- *  3. No installation: no installation has the dir of the compose project.
- *  4. Unmanaged: the container has no compose labels.
- *  5. Untagged image: the image has no tag.
+ *  3. Orphan: the latest docker result of the installation does not list the
+ *     service of the container.
+ *  4. No installation: no installation has the dir of the compose project.
+ *  5. Unmanaged: the container has no compose labels.
+ *  6. Untagged image: the image has no tag.
  */
 readonly class HostContainersHandler implements DetectionResultHandlerInterface
 {
@@ -33,6 +36,7 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
     public function __construct(
         private EntityManagerInterface $entityManager,
         private HostContainerRepository $hostContainerRepository,
+        private DetectionResultRepository $detectionResultRepository,
     ) {
     }
 
@@ -73,6 +77,9 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
             }
         }
 
+        /** @var array<string, ?list<string>> $services the services of each installation, by root dir */
+        $services = [];
+
         $this->hostContainerRepository->deleteByServer($server);
 
         foreach ($data->containers as $item) {
@@ -101,6 +108,7 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
                 $container->getRestartCount() >= self::RESTART_LOOP => HostContainer::RESTART_LOOP,
                 null === $dir || null === $project => HostContainer::UNMANAGED,
                 max($newest[self::dirKey($dir)]) > $newest[self::dirKey($dir)][$project] => HostContainer::LEFTOVER,
+                null !== $installation && !$this->isService($installation, $container->getComposeService(), $services) => HostContainer::ORPHAN,
                 null === $installation => HostContainer::NO_INSTALLATION,
                 [] === $container->getImageTags() => HostContainer::UNTAGGED_IMAGE,
                 default => null,
@@ -114,6 +122,33 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
     {
         return DetectionType::CONTAINERS === $detectionResult->getType()
             && 2 === $detectionResult->getHarvesterMajorVersion();
+    }
+
+    /**
+     * Whether the compose file of the installation has the service. The latest
+     * docker result of the installation lists one container for each service.
+     * Without a docker result, the services are not known, so it gives true.
+     *
+     * @param array<string, ?list<string>> $services the services by root dir, filled on demand
+     */
+    private function isService(Installation $installation, ?string $service, array &$services): bool
+    {
+        $rootDir = (string) $installation->getRootDir();
+        if (!array_key_exists($rootDir, $services)) {
+            $result = $this->detectionResultRepository->findOneBy(
+                ['server' => $installation->getServer(), 'type' => DetectionType::DOCKER, 'rootDir' => $rootDir],
+                ['lastContact' => 'DESC'],
+            );
+            try {
+                $data = null === $result ? null : \json_decode($result->getData(), false, 512, JSON_THROW_ON_ERROR);
+            } catch (\JsonException) {
+                $data = null;
+            }
+            $names = array_map(static fn (object $item): string => (string) ($item->name ?? ''), (array) ($data->containers ?? []));
+            $services[$rootDir] = [] === $names ? null : array_values($names);
+        }
+
+        return null === $services[$rootDir] || in_array($service, $services[$rootDir], true);
     }
 
     /**

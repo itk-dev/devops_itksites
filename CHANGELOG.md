@@ -10,8 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#205](https://github.com/itk-dev/devops_itksites/pull/205)
   Process the new `containers` result of harvester 2.x. Show the Docker
   containers of each server on a tab of the server page, with a finding:
-  restart loop, leftover compose project, no installation, not compose or
-  untagged image. The site and installation detail pages show the containers
+  restart loop, leftover compose project, orphaned service, no installation,
+  not compose or untagged image. The site and installation detail pages show the containers
   in their dir. The dashboard counts the containers to clean up
 - [#203](https://github.com/itk-dev/devops_itksites/pull/203)
   Show the sections of the dashboard in panels, like the fieldsets on the

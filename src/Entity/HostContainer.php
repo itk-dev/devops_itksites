@@ -28,6 +28,12 @@ class HostContainer extends AbstractBaseEntity implements \Stringable
     public const string LEFTOVER = 'leftover';
 
     /**
+     * A container of the current compose project in a dir, for a service that
+     * the compose file no longer has. "docker compose up --remove-orphans" removes it.
+     */
+    public const string ORPHAN = 'orphan';
+
+    /**
      * A compose project in a dir that is not an installation.
      */
     public const string NO_INSTALLATION = 'no_installation';
@@ -48,6 +54,7 @@ class HostContainer extends AbstractBaseEntity implements \Stringable
     public const array FINDINGS = [
         'Restart loop' => self::RESTART_LOOP,
         'Leftover' => self::LEFTOVER,
+        'Orphan' => self::ORPHAN,
         'No installation' => self::NO_INSTALLATION,
         'Not compose' => self::UNMANAGED,
         'Untagged image' => self::UNTAGGED_IMAGE,

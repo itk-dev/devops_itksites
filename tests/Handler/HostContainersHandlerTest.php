@@ -58,6 +58,26 @@ class HostContainersHandlerTest extends KernelTestCase
         ], $this->containers());
     }
 
+    /**
+     * The compose file of the installation has only the phpfpm service, so the
+     * worker of the current project is an orphan.
+     */
+    public function testFindsTheContainersOfRemovedServices(): void
+    {
+        $this->process(DetectionType::DOCKER, self::SITE_DIR, ['domain' => 'probe.example.com', 'containers' => [
+            ['name' => 'phpfpm', 'image' => 'itkdev/php8.5-fpm', 'version' => 'alpine', 'ports' => [], 'source' => 'hub', 'state' => 'running', 'labels' => [], 'networks' => ['app'], 'imageId' => 'sha256:probe', 'repoDigests' => [], 'imageLabels' => []],
+        ]]);
+        $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
+            $this->container('probe-stg-phpfpm-1', 'probe-stg', self::DOCKER_DIR, '2026-12-17T15:29:56Z'),
+            $this->container('probe-stg-worker-1', 'probe-stg', self::DOCKER_DIR, '2026-12-17T15:29:56Z', service: 'worker'),
+        ]]);
+
+        $this->assertSame([
+            'probe-stg-phpfpm-1' => [null, self::SITE_DIR],
+            'probe-stg-worker-1' => [HostContainer::ORPHAN, self::SITE_DIR],
+        ], $this->containers());
+    }
+
     public function testReplacesTheContainersOfTheServer(): void
     {
         $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
@@ -81,7 +101,7 @@ class HostContainersHandlerTest extends KernelTestCase
      *
      * @return array<string, mixed>
      */
-    private function container(string $name, ?string $project, ?string $dir, string $createdAt, int $restartCount = 0, array $imageTags = ['itkdev/php8.5-fpm:alpine']): array
+    private function container(string $name, ?string $project, ?string $dir, string $createdAt, int $restartCount = 0, array $imageTags = ['itkdev/php8.5-fpm:alpine'], string $service = 'phpfpm'): array
     {
         return [
             'id' => hash('sha256', $name),
@@ -98,7 +118,7 @@ class HostContainersHandlerTest extends KernelTestCase
             'finishedAt' => null,
             'compose' => null === $project ? null : [
                 'project' => $project,
-                'service' => 'phpfpm',
+                'service' => $service,
                 'workingDir' => $dir,
                 'configFiles' => [$dir.'/docker-compose.yml'],
             ],
