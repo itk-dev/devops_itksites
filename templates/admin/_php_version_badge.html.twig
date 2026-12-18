@@ -1,0 +1,18 @@
+{# A PHP version with its status from php.net. Variables: version, release (App\Entity\PhpRelease or null). #}
+{% set status = release ? release.status(version) %}
+{% if version == 'unknown' %}
+    <twig:ea:Badge variant="secondary">?</twig:ea:Badge>
+{% elseif version starts with '${' %}
+    <twig:ea:Badge variant="warning">{{ version }}</twig:ea:Badge>
+{% elseif status == 'unsupported' %}
+    {% set reason = 'No security support since ' ~ release.securitySupportEnd|date('Y-m-d') %}
+    <span title="{{ reason }}"><twig:ea:Badge color="danger" variant="solid">{{ version }}<span class="visually-hidden">: {{ reason }}</span></twig:ea:Badge></span>
+{% elseif status == 'insecure' %}
+    {% set reason = 'Insecure: update to ' ~ release.latestSecurityVersion ~ ' or newer' %}
+    <span title="{{ reason }}"><twig:ea:Badge color="danger">{{ version }}<span class="visually-hidden">: {{ reason }}</span></twig:ea:Badge></span>
+{% elseif status == 'outdated' %}
+    {% set reason = 'Outdated: ' ~ release.latestVersion ~ ' is the newest release' %}
+    <span title="{{ reason }}"><twig:ea:Badge color="warning">{{ version }}<span class="visually-hidden">: {{ reason }}</span></twig:ea:Badge></span>
+{% else %}
+    <twig:ea:Badge variant="info">{{ version }}</twig:ea:Badge>
+{% endif %}

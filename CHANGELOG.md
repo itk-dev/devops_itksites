@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#201](https://github.com/itk-dev/devops_itksites/pull/201)
+  Mark PHP versions as unsupported, insecure or outdated on the site list and
+  the dashboard. The new `app:php:check-releases` reads the PHP releases from
+  php.net each day. The dashboard reads the end of PHP support from php.net and
+  counts the sites on an insecure PHP patch release
 - [#200](https://github.com/itk-dev/devops_itksites/pull/200)
   Update PHP to 8.5. Add `#[\Override]` to the overridden test properties, as
   the Rector rules for PHP 8.5 require

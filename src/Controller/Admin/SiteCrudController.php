@@ -80,7 +80,7 @@ class SiteCrudController extends AbstractCrudController
         yield SiteTypeField::new('type')->setLabel('Stack');
         yield ConfigFilePathField::new('configFilePath')->setColumns(12)->hideOnIndex();
         yield RootDirField::new('rootDir')->setColumns(12)->hideOnIndex();
-        yield VersionField::new('phpVersion')->setLabel('PHP');
+        yield VersionField::new('phpVersion')->setLabel('PHP')->setTemplatePath('EasyAdminBundle/Fields/php_version.html.twig');
         yield AssociationField::new('installation')->hideOnIndex();
         yield ServerTypeField::new('server.type')->setLabel('Type')->setSortable(true);
         yield AssociationField::new('server');

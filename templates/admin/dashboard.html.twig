@@ -72,6 +72,7 @@
         drupalInsecureInstallations: 'Insecure Drupal installations',
         abandonedPackageInstallations: 'Installations with abandoned packages',
         sitesOnEndedPhp: 'Sites on a PHP version without support',
+        sitesOnInsecurePhp: 'Sites on an insecure PHP patch release',
         serversOnEndedSystem: 'Servers on a system without support',
     } %}
     {% set inventory = {servers: 'Servers', installations: 'Installations', sites: 'Sites', domains: 'Domains', advisories: 'Advisories'} %}
@@ -155,9 +156,9 @@
                             <td>
                                 {# The semver filter drops values such as "unknown", so only a known version gets a link. #}
                                 {% if row.eol %}
-                                    <a href="{{ _self.index_url('SiteCrudController', {filters: {phpVersion: {comparison: '=', value: row.version}}}) }}">{{ row.version }}</a>
+                                    <a href="{{ _self.index_url('SiteCrudController', {filters: {phpVersion: {comparison: '=', value: row.version}}}) }}">{{ include('admin/_php_version_badge.html.twig', {version: row.version, release: row.release}, with_context: false) }}</a>
                                 {% else %}
-                                    {{ row.version }}
+                                    {{ include('admin/_php_version_badge.html.twig', {version: row.version, release: row.release}, with_context: false) }}
                                 {% endif %}
                             </td>
                             <td class="text-end">{{ row.sites }}</td>

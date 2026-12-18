@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service;
 
+use App\Entity\PhpRelease;
 use App\Entity\StatsSnapshot;
 use App\Service\DashboardStats;
 use Doctrine\ORM\EntityManagerInterface;
@@ -30,11 +31,21 @@ class DashboardStatsTest extends KernelTestCase
         yield 'no month' => ['unknown', null];
     }
 
-    public function testThePhpEndOfLifeIsTheEndOfTheMinorVersion(): void
+    /**
+     * The fixtures have the php.net releases of each branch, and the sites
+     * run older patch releases.
+     */
+    public function testThePhpVersionsHaveTheEndOfLifeAndStatusOfTheirBranch(): void
     {
-        $this->assertSame('2028-12-31', DashboardStats::phpEol('8.4')?->format('Y-m-d'));
-        $this->assertSame('2028-12-31', DashboardStats::phpEol('8.4.29')?->format('Y-m-d'));
-        $this->assertNull(DashboardStats::phpEol('unknown'));
+        $rows = [];
+        foreach (self::getContainer()->get(DashboardStats::class)->phpVersions() as $row) {
+            $rows[$row['version']] = [$row['eol']?->format('Y-m-d'), $row['status']];
+        }
+
+        $this->assertSame(['2028-12-31', PhpRelease::INSECURE], $rows['8.4.5']);
+        $this->assertSame(['2027-12-31', PhpRelease::OUTDATED], $rows['8.3.30']);
+        $this->assertSame(['2027-12-31', null], $rows['8.3']);
+        $this->assertSame(['2025-12-31', PhpRelease::UNSUPPORTED], $rows['8.1']);
     }
 
     /**
