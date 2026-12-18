@@ -53,7 +53,7 @@ class HostContainer extends AbstractBaseEntity implements \Stringable
         'Untagged image' => self::UNTAGGED_IMAGE,
     ];
 
-    #[ORM\ManyToOne(targetEntity: Server::class)]
+    #[ORM\ManyToOne(targetEntity: Server::class, inversedBy: 'hostContainers')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Server $server;
 

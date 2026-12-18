@@ -360,8 +360,8 @@ class AdminSmokeTest extends WebTestCase
     }
 
     /**
-     * The server shows all its routes. The site and the installation show only the routes to their dir,
-     * and only the containers in their dir.
+     * The server shows all its routes and containers. The site and the installation show only the
+     * routes to their dir, and only the containers in their dir.
      */
     #[DataProvider('traefikRoutesProvider')]
     public function testDetailPagesShowTheTraefikRoutes(string $controllerClass, string $entityClass, array $criteria, array $shown, array $hidden): void
@@ -401,6 +401,7 @@ class AdminSmokeTest extends WebTestCase
         yield 'Server' => [ServerCrudController::class, Server::class, [], ['clean', 'clean-http', 'node-exporter'], []];
         yield 'Installation' => [InstallationCrudController::class, Installation::class, $cleanDir, ['clean', 'clean-http'], ['node-exporter']];
         yield 'Site' => [SiteCrudController::class, Site::class, $cleanDir, ['clean', 'clean-http'], ['node-exporter']];
+        yield 'Server containers' => [ServerCrudController::class, Server::class, [], ['clean-phpfpm-1', 'clean-old-supervisor-1', 'adhoc-debug'], []];
         yield 'Installation containers' => [InstallationCrudController::class, Installation::class, $cleanDir, ['clean-phpfpm-1', 'clean-old-supervisor-1'], ['adhoc-debug']];
         yield 'Site containers' => [SiteCrudController::class, Site::class, $cleanDir, ['clean-phpfpm-1', 'clean-old-supervisor-1'], ['adhoc-debug']];
         yield 'Domain' => [DomainCrudController::class, Domain::class, ['address' => 'clean.example.com'], ['clean', 'clean-http'], ['node-exporter']];

@@ -23,6 +23,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\Field;
 use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
@@ -89,6 +90,8 @@ class ServerCrudController extends AbstractFullCrudController
         yield FormField::addTab('Traefik routes')->onlyOnDetail();
         // No label: the tab names the table, and a label takes width from it.
         yield TraefikRoutersField::new('traefikRouters', false)->groupBySite()->onlyOnDetail();
+        yield FormField::addTab('Containers')->onlyOnDetail();
+        yield Field::new('hostContainers', false)->setTemplatePath('EasyAdminBundle/Fields/host_containers.html.twig')->setCustomOption('showDir', true)->onlyOnDetail();
     }
 
     #[\Override]

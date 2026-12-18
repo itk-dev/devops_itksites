@@ -1,5 +1,6 @@
 {# @var field \EasyCorp\Bundle\EasyAdminBundle\Dto\FieldDto #}
-{# A table of App\Entity\HostContainer. #}
+{# A table of App\Entity\HostContainer. With "showDir", the dir of the compose project, for a list of all the containers of a server. #}
+{% set show_dir = field.customOptions.get('showDir') %}
 {% set state_colors = {running: 'success', restarting: 'danger', exited: 'secondary', created: 'secondary'} %}
 {% set finding_colors = constant('App\\Controller\\Admin\\HostContainerCrudController::FINDING_BADGES') %}
 {% if field.value is empty %}
@@ -24,6 +25,15 @@
                             <twig:ea:Badge variant="{{ finding_colors[container.finding] }}">{{ container.findingLabel }}</twig:ea:Badge>
                         {% endif %}
                         <div class="small text-body-secondary">{{ container.composeProject }} / {{ container.composeService }}</div>
+                        {% if show_dir and container.workingDir %}
+                            <div class="small text-body-secondary">
+                                {% if container.installation %}
+                                    <a href="{{ ea_url().unsetAll().setController('App\\Controller\\Admin\\InstallationCrudController').setAction('detail').setEntityId(container.installation.id) }}">{{ container.workingDir }}</a>
+                                {% else %}
+                                    {{ container.workingDir }}
+                                {% endif %}
+                            </div>
+                        {% endif %}
                     </td>
                     <td><code>{{ container.image }}</code></td>
                     <td><twig:ea:Badge variant="{{ state_colors[container.state] ?? 'warning' }}">{{ container.state }}</twig:ea:Badge></td>
