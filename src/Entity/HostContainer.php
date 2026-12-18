@@ -39,7 +39,7 @@ class HostContainer extends AbstractBaseEntity implements \Stringable
     public const string ORPHAN = 'orphan';
 
     /**
-     * A compose project in a dir that is not an installation.
+     * A compose project in a dir below "/www/" that is not an installation.
      */
     public const string NO_INSTALLATION = 'no_installation';
 

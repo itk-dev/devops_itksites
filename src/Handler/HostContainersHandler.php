@@ -25,7 +25,9 @@ use Doctrine\ORM\EntityManagerInterface;
  *  4. Orphan: the latest docker result of the installation does not list the
  *     service of the container. Only from harvester 2.1.0, whose docker result
  *     lists the services of all profiles.
- *  5. No installation: no installation has the dir of the compose project.
+ *  5. No installation: no installation has the dir of the compose project,
+ *     and the dir is below "/www/", where the sites are. A project in another
+ *     dir, e.g. /data/traefik, is a service of the host and has no finding.
  *  6. Unmanaged: the container has no compose labels.
  *  7. Untagged image: the image has no tag.
  */
@@ -36,6 +38,11 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
      * ponytail: a fixed count, not a rate; compare with the previous result if old counts give false alarms.
      */
     public const int RESTART_LOOP = 10;
+
+    /**
+     * The sites are below this dir, e.g. /data/www or /home/deploy/www.
+     */
+    private const string SITES_DIR = '/www/';
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -117,7 +124,7 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
                     ? $project !== $composeFile['project']
                     : max($newest[self::dirKey($dir)]) > $newest[self::dirKey($dir)][$project] => HostContainer::LEFTOVER,
                 null !== $composeFile['services'] && !in_array($container->getComposeService(), $composeFile['services'], true) => HostContainer::ORPHAN,
-                null === $installation => HostContainer::NO_INSTALLATION,
+                null === $installation && str_contains($dir, self::SITES_DIR) => HostContainer::NO_INSTALLATION,
                 [] === $container->getImageTags() => HostContainer::UNTAGGED_IMAGE,
                 default => null,
             });
@@ -184,9 +191,9 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
      */
     private static function dirKey(string $dir): string
     {
-        $position = strrpos($dir, '/www/');
+        $position = strrpos($dir, self::SITES_DIR);
 
-        return rtrim(false === $position ? $dir : substr($dir, $position + 5), '/');
+        return rtrim(false === $position ? $dir : substr($dir, $position + strlen(self::SITES_DIR)), '/');
     }
 
     private static function date(mixed $value): ?\DateTimeImmutable

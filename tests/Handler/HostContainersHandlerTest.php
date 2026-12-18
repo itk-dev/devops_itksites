@@ -46,6 +46,8 @@ class HostContainersHandlerTest extends KernelTestCase
             $this->container('probe-supervisor-1', 'probe', self::DOCKER_DIR, '2026-09-30T21:53:31Z'),
             $this->container('gone-phpfpm-1', 'gone', '/data/www/gone/htdocs', '2026-01-01T00:00:00Z'),
             $this->container('adhoc', null, null, '2026-01-01T00:00:00Z'),
+            // A service of the host, outside the dir of the sites.
+            $this->container('traefik', 'traefik', '/data/traefik', '2026-01-01T00:00:00Z'),
         ]]);
 
         $this->assertSame([
@@ -55,6 +57,7 @@ class HostContainersHandlerTest extends KernelTestCase
             'probe-stg-phpfpm-1' => [null, self::SITE_DIR],
             'probe-stg-worker-1' => [HostContainer::RESTART_LOOP, self::SITE_DIR],
             'probe-supervisor-1' => [HostContainer::LEFTOVER, self::SITE_DIR],
+            'traefik' => [null, null],
         ], $this->containers());
     }
 
