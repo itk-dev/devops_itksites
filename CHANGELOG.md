@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.25.0] - 2026-12-18
 
+- [#206](https://github.com/itk-dev/devops_itksites/pull/206)
+  Show the detail pages in tabs and panels. Each detail page shows the items
+  that need action on top, and the badge of a tab counts them
+- [#205](https://github.com/itk-dev/devops_itksites/pull/205)
+  Process the new `containers` result of harvester 2.x. Show the Docker
+  containers of each server on a tab of the server page, with a finding:
+  restart loop, ghost project, old project name, orphaned service, no
+  installation, not compose or untagged image. The site and installation
+  detail pages show the containers in their dir. The dashboard counts the
+  containers to clean up
 - [#203](https://github.com/itk-dev/devops_itksites/pull/203)
   Show the sections of the dashboard in panels, like the fieldsets on the
   detail pages

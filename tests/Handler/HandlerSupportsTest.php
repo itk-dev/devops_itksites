@@ -11,6 +11,7 @@ use App\Handler\DirectoryHandler;
 use App\Handler\DockerImageHandler;
 use App\Handler\DrupalHandler;
 use App\Handler\GitHandler;
+use App\Handler\HostContainersHandler;
 use App\Handler\PhpHandler;
 use App\Handler\SymfonyHandler;
 use App\Types\DetectionType;
@@ -19,9 +20,9 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * A handler processes only the formats that it knows. Servers move from
- * harvester 1.x to 2.x over time, so the handlers support both. The composer
- * and php types exist only in 2.x. A later major version stays unprocessed until
- * a handler supports it.
+ * harvester 1.x to 2.x over time, so the handlers support both. The composer,
+ * containers and php types exist only in 2.x. A later major version stays
+ * unprocessed until a handler supports it.
  */
 class HandlerSupportsTest extends KernelTestCase
 {
@@ -36,7 +37,7 @@ class HandlerSupportsTest extends KernelTestCase
             yield $type.' from harvester 2.x' => [$handler, $type, '2.0.0', true];
             yield $type.' from harvester 3.x' => [$handler, $type, '3.0.0', false];
         }
-        foreach ([ComposerHandler::class => DetectionType::COMPOSER, PhpHandler::class => DetectionType::PHP] as $handler => $type) {
+        foreach ([ComposerHandler::class => DetectionType::COMPOSER, HostContainersHandler::class => DetectionType::CONTAINERS, PhpHandler::class => DetectionType::PHP] as $handler => $type) {
             yield $type.' from harvester 1.x' => [$handler, $type, '1.4.2', false];
             yield $type.' from harvester 2.x' => [$handler, $type, '2.0.0rc1', true];
             yield $type.' from harvester 3.x' => [$handler, $type, '3.0.0', false];

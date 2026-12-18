@@ -28,6 +28,7 @@ class TruncateDerivedDataCommand extends Command
         'domain',
         'git_repo',
         'git_tag',
+        'host_container',
         'installation',
         'installation_docker_image_tag',
         'installation_module_version',

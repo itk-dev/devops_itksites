@@ -16,6 +16,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\UrlField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
@@ -55,20 +56,31 @@ class AdvisoryCrudController extends AbstractCrudController
     #[\Override]
     public function configureFields(string $pageName): iterable
     {
+        yield FormField::addTab('Advisory', 'fa fa-skull-crossbones');
+        // Two columns of panels. The order of the fields also sets the order of the columns on the index page.
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Package', 'fa fa-cube');
+        yield AssociationField::new('package')->setColumns(12);
+        yield TextMonospaceField::new('affectedVersions')->setColumns(12)->onlyOnDetail();
+        yield AssociationField::new('packageVersions')->setLabel('Versions')->setColumns(12);
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Advisory', 'fa fa-skull-crossbones');
         yield TextMonospaceField::new('advisoryId')->setColumns(6)->onlyOnDetail()
             // Packagist issues the PKSA id, so the id links to its page there.
             ->setTemplatePath('EasyAdminBundle/Fields/advisory_id.html.twig');
-        yield AssociationField::new('package');
-        yield TextMonospaceField::new('affectedVersions')->setColumns(6)->onlyOnDetail();
-        yield AssociationField::new('packageVersions')->setLabel('Versions');
         yield TextMonospaceField::new('cve')->setColumns(6)->setLabel('CVE')
             ->setTemplatePath('EasyAdminBundle/Fields/cve.html.twig');
-        yield TextField::new('title')->setColumns(6);
-        yield UrlField::new('link')->setColumns(6)->onlyOnDetail();
+        yield TextField::new('title')->setColumns(12);
+        yield UrlField::new('link')->setColumns(12)->onlyOnDetail();
         yield DateField::new('reportedAt')->setColumns(6)->onlyOnIndex();
         yield DateTimeField::new('reportedAt')->setColumns(6)->onlyOnDetail();
         yield SourcesField::new('sourceLinks')->setColumns(6)->setLabel('Reported by')->onlyOnDetail();
-        yield AffectedSitesField::new('sites')->setLabel('Affected Sites');
+
+        yield FormField::addTab('Affected sites', 'fa fa-bookmark')->onlyOnDetail()
+            ->setBadge(static fn (Advisory $advisory): ?int => $advisory->getSites()->count() ?: null, 'danger');
+        yield FormField::addFieldset('Affected sites', 'fa fa-bookmark')->onlyOnDetail()->setHelp('The sites with an installed version of the package that the advisory affects.');
+        // The tab names the table on the detail page.
+        yield AffectedSitesField::new('sites')->setLabel(Crud::PAGE_DETAIL === $pageName ? false : 'Affected Sites')->setColumns(12);
     }
 
     #[\Override]

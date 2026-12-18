@@ -86,6 +86,11 @@ class Installation extends AbstractHandlerResult implements \Stringable
     #[ORM\OrderBy(['name' => \SortDirection::Ascending])]
     private Collection $traefikRouters;
 
+    /** @var Collection<int, HostContainer> */
+    #[ORM\OneToMany(targetEntity: HostContainer::class, mappedBy: 'installation')]
+    #[ORM\OrderBy(['name' => \SortDirection::Ascending])]
+    private Collection $hostContainers;
+
     public function __construct()
     {
         $this->sites = new ArrayCollection();
@@ -94,6 +99,7 @@ class Installation extends AbstractHandlerResult implements \Stringable
         $this->moduleVersions = new ArrayCollection();
         $this->dockerImageTags = new ArrayCollection();
         $this->traefikRouters = new ArrayCollection();
+        $this->hostContainers = new ArrayCollection();
     }
 
     /**
@@ -102,6 +108,16 @@ class Installation extends AbstractHandlerResult implements \Stringable
     public function getTraefikRouters(): Collection
     {
         return $this->traefikRouters;
+    }
+
+    /**
+     * The Docker containers of the compose projects in the dir of the installation.
+     *
+     * @return Collection<int, HostContainer>
+     */
+    public function getHostContainers(): Collection
+    {
+        return $this->hostContainers;
     }
 
     #[\Override]

@@ -14,6 +14,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 
 /**
  * @extends AbstractCrudController<GitTag>
@@ -47,9 +48,14 @@ class GitTagCrudController extends AbstractCrudController
     #[\Override]
     public function configureFields(string $pageName): iterable
     {
+        // Two columns of panels. The order of the fields also sets the order of the columns on the index page.
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Tag', 'fa fa-tag');
         yield AssociationField::new('repo')->setColumns(6);
-        yield AssociationField::new('installations')->setColumns(6);
         yield VersionField::new('tag')->setColumns(6);
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Installations', 'fa fa-folder');
+        yield AssociationField::new('installations')->setColumns(12)->setLabel(Crud::PAGE_DETAIL === $pageName ? false : null);
     }
 
     #[\Override]

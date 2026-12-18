@@ -223,7 +223,7 @@
 
     <h2>Operations</h2>
     {% if stale_servers is not empty %}
-        <twig:ea:Alert variant="warning" icon="fa-triangle-exclamation" title="{{ stale_servers|length }} server(s) without harvester contact for more than 48 hours">
+        <twig:ea:Alert variant="warning" icon="fa fa-triangle-exclamation" title="{{ stale_servers|length }} server(s) without harvester contact for more than 48 hours">
             {% for server in stale_servers %}
                 <a href="{{ ea_url().unsetAll().setController('App\\Controller\\Admin\\ServerCrudController').setAction('detail').setEntityId(server.id) }}">{{ server }}</a>
                 ({{ server.lastContactAt|date('Y-m-d H:i') }}){{ not loop.last ? ',' }}
@@ -241,6 +241,9 @@
             'Installations with changes on the server') }}
         {{ _self.stat_card('Expired service agreements', stats.expiredServiceAgreements, _self.index_url('SecurityContractCrudController'), 'danger',
             'Active agreements past their end date') }}
+        {{ _self.stat_card('Containers to clean up', stats.containersWithFindings,
+            _self.index_url('HostContainerCrudController', {filters: {finding: {comparison: '=', value: ['restart_loop', 'ghost', 'leftover', 'orphan', 'no_installation', 'unmanaged']}}}), 'danger',
+            'Ghost, old project, orphan, unmanaged or in a restart loop') }}
     </div>
 
     <h2>Inventory</h2>

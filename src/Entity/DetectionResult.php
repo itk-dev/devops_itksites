@@ -58,7 +58,7 @@ class DetectionResult extends AbstractBaseEntity implements \Stringable
     #[ApiProperty(
         description: 'The type of detection result, determines which handler processes the data',
         example: DetectionType::NGINX,
-        schema: ['enum' => [DetectionType::COMPOSER, DetectionType::DIRECTORY, DetectionType::DOCKER, DetectionType::DRUPAL, DetectionType::GIT, DetectionType::NGINX, DetectionType::PHP, DetectionType::SYMFONY, DetectionType::TRAEFIK]],
+        schema: ['enum' => [DetectionType::COMPOSER, DetectionType::CONTAINERS, DetectionType::DIRECTORY, DetectionType::DOCKER, DetectionType::DRUPAL, DetectionType::GIT, DetectionType::NGINX, DetectionType::PHP, DetectionType::SYMFONY, DetectionType::TRAEFIK]],
     )]
     private string $type = '';
 

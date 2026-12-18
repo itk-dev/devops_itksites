@@ -11,6 +11,7 @@ use App\Controller\Admin\DockerImageTagCrudController;
 use App\Controller\Admin\DomainCrudController;
 use App\Controller\Admin\GitRepoCrudController;
 use App\Controller\Admin\GitTagCrudController;
+use App\Controller\Admin\HostContainerCrudController;
 use App\Controller\Admin\InstallationCrudController;
 use App\Controller\Admin\ModuleCrudController;
 use App\Controller\Admin\ModuleVersionCrudController;
@@ -61,6 +62,57 @@ class AdminSmokeTest extends WebTestCase
         $client->request('GET', $url);
 
         $this->assertResponseIsSuccessful();
+    }
+
+    /**
+     * The detail page of each CRUD controller renders its tabs and panels.
+     */
+    #[DataProvider('crudControllerProvider')]
+    public function testCrudDetailPageLoads(string $controllerClass): void
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $client->loginUser($entityManager->getRepository(User::class)->findOneBy([]));
+
+        $entity = $entityManager->getRepository($controllerClass::getEntityFqcn())->findOneBy([]);
+        $this->assertNotNull($entity, 'The fixtures have no '.$controllerClass::getEntityFqcn());
+
+        $url = static::getContainer()->get(AdminUrlGenerator::class)
+            ->setController($controllerClass)
+            ->setAction(Crud::PAGE_DETAIL)
+            ->setEntityId($entity->getId())
+            ->generateUrl();
+
+        $client->request('GET', $url);
+
+        $this->assertResponseIsSuccessful();
+    }
+
+    /**
+     * The items that need action show on top of the detail page, and the badge of a tab counts them.
+     */
+    public function testServerDetailShowsTheItemsThatNeedAction(): void
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $client->loginUser($entityManager->getRepository(User::class)->findOneBy([]));
+
+        $server = $entityManager->getRepository(Server::class)->findOneBy(['name' => 'web-prod-01.example.com']);
+        $url = static::getContainer()->get(AdminUrlGenerator::class)
+            ->setController(ServerCrudController::class)
+            ->setAction(Crud::PAGE_DETAIL)
+            ->setEntityId($server->getId())
+            ->generateUrl();
+
+        $crawler = $client->request('GET', $url);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.alert-warning', 'Containers that need action');
+        $this->assertSelectorExists('.tab-pane.active .form-fieldset');
+        $this->assertSame(
+            ['Containers'],
+            $crawler->filter('.nav-tabs .tab-nav-item-badge')->each(static fn (Crawler $badge): string => trim($badge->closest('a')->text(null, false), " \n0123456789")),
+        );
     }
 
     public function testDashboardLoads(): void
@@ -346,6 +398,7 @@ class AdminSmokeTest extends WebTestCase
         yield 'Domain' => [DomainCrudController::class];
         yield 'GitRepo' => [GitRepoCrudController::class];
         yield 'GitTag' => [GitTagCrudController::class];
+        yield 'HostContainer' => [HostContainerCrudController::class];
         yield 'Installation' => [InstallationCrudController::class];
         yield 'Module' => [ModuleCrudController::class];
         yield 'ModuleVersion' => [ModuleVersionCrudController::class];
@@ -358,7 +411,8 @@ class AdminSmokeTest extends WebTestCase
     }
 
     /**
-     * The server shows all its routes. The site and the installation show only the routes to their dir.
+     * The server shows all its routes and containers. The site and the installation show only the
+     * routes to their dir, and only the containers in their dir.
      */
     #[DataProvider('traefikRoutesProvider')]
     public function testDetailPagesShowTheTraefikRoutes(string $controllerClass, string $entityClass, array $criteria, array $shown, array $hidden): void
@@ -398,6 +452,9 @@ class AdminSmokeTest extends WebTestCase
         yield 'Server' => [ServerCrudController::class, Server::class, [], ['clean', 'clean-http', 'node-exporter'], []];
         yield 'Installation' => [InstallationCrudController::class, Installation::class, $cleanDir, ['clean', 'clean-http'], ['node-exporter']];
         yield 'Site' => [SiteCrudController::class, Site::class, $cleanDir, ['clean', 'clean-http'], ['node-exporter']];
+        yield 'Server containers' => [ServerCrudController::class, Server::class, [], ['clean-phpfpm-1', 'clean-old-supervisor-1', 'adhoc-debug'], []];
+        yield 'Installation containers' => [InstallationCrudController::class, Installation::class, $cleanDir, ['clean-phpfpm-1', 'clean-old-supervisor-1'], ['adhoc-debug']];
+        yield 'Site containers' => [SiteCrudController::class, Site::class, $cleanDir, ['clean-phpfpm-1', 'clean-old-supervisor-1'], ['adhoc-debug']];
         yield 'Domain' => [DomainCrudController::class, Domain::class, ['address' => 'clean.example.com'], ['clean', 'clean-http'], ['node-exporter']];
     }
 }

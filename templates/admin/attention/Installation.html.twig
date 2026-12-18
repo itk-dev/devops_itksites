@@ -1,0 +1,29 @@
+{# @var entity \App\Entity\Installation #}
+{# The site detail page includes this template with the installation of the site. #}
+{% set danger = [] %}
+{% set warning = [] %}
+
+{% set count = entity.advisories|length %}
+{% if count > 0 %}
+    {% set danger = danger|merge(['Advisories for the installed packages: ' ~ count ~ '. See the Advisories tab.']) %}
+{% endif %}
+
+{% if 'Expired' in entity.eol %}
+    {% set danger = danger|merge(['The framework version has no support: ' ~ entity.eol ~ '.']) %}
+{% endif %}
+
+{% if entity.gitChangesCount > 0 %}
+    {% set warning = warning|merge(['Git changes on the server: ' ~ entity.gitChangesCount ~ '. See the Git tab.']) %}
+{% endif %}
+
+{% set count = entity.hostContainers|filter(container => container.needsAction)|length %}
+{% if count > 0 %}
+    {% set warning = warning|merge(['Containers that need action: ' ~ count ~ '. See the Containers tab.']) %}
+{% endif %}
+
+{% set count = entity.traefikRouters|filter(router => router.errors is not empty)|length %}
+{% if count > 0 %}
+    {% set warning = warning|merge(['Traefik routes with errors: ' ~ count ~ '. See the Traefik routes tab.']) %}
+{% endif %}
+
+{{ include('admin/attention/_alerts.html.twig', {danger: danger, warning: warning}, with_context: false) }}

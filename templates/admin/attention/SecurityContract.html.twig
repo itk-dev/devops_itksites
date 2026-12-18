@@ -1,0 +1,4 @@
+{# @var entity \App\Entity\SecurityContract #}
+{% if entity.active and entity.validTo and entity.validTo < date() %}
+    {{ include('admin/attention/_alerts.html.twig', {danger: ['The agreement is active, but it ended on ' ~ entity.validTo|date('Y-m-d') ~ '.']}, with_context: false) }}
+{% endif %}

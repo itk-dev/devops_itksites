@@ -58,7 +58,9 @@ class SecurityContractCrudController extends AbstractCrudController
     #[\Override]
     public function configureFields(string $pageName): iterable
     {
-        yield FormField::addFieldset('Project');
+        // Two columns of panels.
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Project', 'fa fa-diagram-project');
         yield BooleanField::new('active')->renderAsSwitch(false)->setColumns(2);
         yield BooleanField::new('eol')->setLabel('EOL')->renderAsSwitch(false)->setColumns(2);
         yield TextField::new('project.name')->setLabel('Project')->setColumns(8);
@@ -66,15 +68,16 @@ class SecurityContractCrudController extends AbstractCrudController
         yield TextField::new('projectGitRepos')->setLabel('GitHub repos')->hideOnIndex();
         yield TextField::new('hostingProvider');
 
-        yield FormField::addFieldset('Links');
+        yield FormField::addFieldset('Links', 'fa fa-link');
         yield UrlField::new('project.leantimeUrl')->setLabel('Leantime URL')->hideOnIndex();
         yield UrlField::new('documentUrl')->setLabel('Document URL')->hideOnIndex();
 
-        yield FormField::addFieldset('Contact');
+        yield FormField::addFieldset('Contact', 'fa fa-address-card');
         yield TextField::new('clientContactName')->hideOnIndex();
         yield TextField::new('clientContactEmail')->hideOnIndex();
 
-        yield FormField::addFieldset('Budget');
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Budget', 'fa fa-coins');
         // The amount is Danish kroner, which the admin never said anywhere.
         // 5.5's prepend()/append() addons would be the way to show a unit inside
         // an input, but they render on form pages only and this CRUD disables
@@ -82,11 +85,11 @@ class SecurityContractCrudController extends AbstractCrudController
         // pages it has. Hence formatting instead of an addon.
         yield NumberField::new('monthlyPrice')->setTextAlign('right')->setColumns(6)->formatValue(self::formatKroner(...));
 
-        yield FormField::addFieldset('Infrastructure');
+        yield FormField::addFieldset('Infrastructure', 'fa fa-server');
         yield BooleanField::new('dedicatedServer')->renderAsSwitch(false)->hideOnIndex();
         yield TextField::new('serverSize')->hideOnIndex();
 
-        yield FormField::addFieldset('Validity');
+        yield FormField::addFieldset('Validity', 'fa fa-calendar');
         yield DateField::new('validFrom')->setColumns(6);
         yield DateField::new('validTo')->setColumns(6);
     }

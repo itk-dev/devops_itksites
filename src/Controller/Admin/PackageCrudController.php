@@ -15,6 +15,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\UrlField;
 
@@ -48,18 +49,29 @@ class PackageCrudController extends AbstractCrudController
     #[\Override]
     public function configureFields(string $pageName): iterable
     {
+        yield FormField::addTab('Package', 'fa fa-cube');
+        // Two columns of panels. The order of the fields also sets the order of the columns on the index page.
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Package', 'fa fa-cube');
         yield TextMonospaceField::new('vendor')->setColumns(6);
         yield TextMonospaceField::new('name')->setColumns(6);
-        yield UrlField::new('packagistUrl')->setColumns(6)->hideOnIndex();
-        yield AssociationField::new('packageVersions')->setColumns(6)->setLabel('Versions');
+        yield UrlField::new('packagistUrl')->setColumns(12)->hideOnIndex();
+        yield TextField::new('description')->setColumns(12)->onlyOnDetail();
+        yield WarningField::new('warning')->setColumns(12)->onlyOnDetail();
+        yield DateTimeField::new('createdAt')->hideOnIndex()->setColumns(6);
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Versions', 'fa fa-cubes');
+        yield AssociationField::new('packageVersions')->setColumns(12)->setLabel(Crud::PAGE_DETAIL === $pageName ? false : 'Versions');
         yield AdvisoryCountField::new('advisoryCount')->onlyOnIndex()->setLabel('Adv.')->setCssClass('text-center');
         yield WarningField::new('warning')->onlyOnIndex()->setLabel('War.')->setCssClass('text-center');
-        yield TextField::new('description')->setColumns(12)->hideOnIndex();
-        yield WarningField::new('warning')->onlyOnDetail();
-        yield AssociationField::new('advisories')->onlyOnDetail();
-        yield AssociationField::new('modules')->onlyOnDetail();
-        yield TextField::new('description')->setColumns(12)->hideOnDetail();
-        yield DateTimeField::new('createdAt')->hideOnIndex();
+        yield TextField::new('description')->onlyOnIndex();
+        yield FormField::addFieldset('Modules', 'fa fa-puzzle-piece');
+        yield AssociationField::new('modules', false)->onlyOnDetail()->setColumns(12);
+
+        yield FormField::addTab('Advisories', 'fa fa-skull-crossbones')->onlyOnDetail()
+            ->setBadge(static fn (Package $package): ?int => $package->getAdvisories()->count() ?: null, 'danger');
+        yield FormField::addFieldset('Advisories', 'fa fa-skull-crossbones')->onlyOnDetail()->setHelp('The advisories for all the versions of the package.');
+        yield AdvisoryCountField::new('advisories', false)->onlyOnDetail()->setColumns(12);
     }
 
     #[\Override]
