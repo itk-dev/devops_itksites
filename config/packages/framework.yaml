@@ -30,6 +30,8 @@ framework:
                 base_uri: 'https://www.drupal.org/'
                 headers:
                     Accept: 'application/json'
+            php_net.client:
+                base_uri: 'https://www.php.net/'
 
 when@test:
     framework:
