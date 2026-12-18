@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#202](https://github.com/itk-dev/devops_itksites/pull/202)
+  Update guzzlehttp/guzzle to 8.8.1 for a security fix
 - [#199](https://github.com/itk-dev/devops_itksites/pull/199)
   Show the full PHP version of docker sites, e.g. 8.4.29, from the `php` and
   `symfony` results. The image name gives the version only when no result has
