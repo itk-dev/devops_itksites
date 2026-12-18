@@ -12,6 +12,7 @@ use App\MessageHandler\ProcessDetectionResultHandler;
 use App\Types\DetectionType;
 use Doctrine\ORM\EntityManagerInterface;
 use Hautelook\AliceBundle\PhpUnit\RefreshDatabaseTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Ulid;
 
@@ -46,15 +47,25 @@ class HostContainersHandlerTest extends KernelTestCase
             $this->container('probe-supervisor-1', 'probe', self::DOCKER_DIR, '2026-09-30T21:53:31Z'),
             $this->container('gone-phpfpm-1', 'gone', '/data/www/gone/htdocs', '2026-01-01T00:00:00Z'),
             $this->container('adhoc', null, null, '2026-01-01T00:00:00Z'),
+            // A service of the host, and an unknown service in its project.
+            $this->container('traefik', 'traefik', '/data/traefik', '2026-01-01T00:00:00Z', service: 'traefik'),
+            $this->container('nvidia_smi_exporter', 'gpu-exporter', '/data/gpu-exporter', '2026-01-01T00:00:00Z', service: 'gpu-exporter'),
+            $this->container('traefik-miner-1', 'traefik', '/data/traefik', '2026-01-01T00:00:00Z', service: 'miner'),
+            // An unknown project outside the dir of the sites.
+            $this->container('rogue-app-1', 'rogue', '/data/rogue', '2026-01-01T00:00:00Z'),
         ]]);
 
         $this->assertSame([
             'adhoc' => [HostContainer::UNMANAGED, null],
             'gone-phpfpm-1' => [HostContainer::NO_INSTALLATION, null],
+            'nvidia_smi_exporter' => [null, null],
             'probe-stg-cron-1' => [HostContainer::UNTAGGED_IMAGE, self::SITE_DIR],
             'probe-stg-phpfpm-1' => [null, self::SITE_DIR],
             'probe-stg-worker-1' => [HostContainer::RESTART_LOOP, self::SITE_DIR],
             'probe-supervisor-1' => [HostContainer::LEFTOVER, self::SITE_DIR],
+            'rogue-app-1' => [HostContainer::NO_INSTALLATION, null],
+            'traefik' => [null, null],
+            'traefik-miner-1' => [HostContainer::NO_INSTALLATION, null],
         ], $this->containers());
     }
 
@@ -91,6 +102,56 @@ class HostContainersHandlerTest extends KernelTestCase
         ]]);
 
         $this->assertSame(['probe-stg-worker-1' => [null, self::SITE_DIR]], $this->containers());
+    }
+
+    /**
+     * A site that deploys releases runs compose in the dir of the release. Its
+     * installation is htdocs, a symlink to the current release.
+     */
+    public function testLinksTheContainersOfAReleaseToTheInstallation(): void
+    {
+        $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
+            $this->container('probe-phpfpm-1', 'probe', '/data/www/probe_example_com/releases/1.4.0', '2026-12-17T15:29:56Z'),
+            // A project in a dir below the installation belongs to it.
+            $this->container('probe-grafana-1', 'probe-grafana', '/data/www/probe_example_com/htdocs/grafana', '2026-12-17T15:29:56Z'),
+            // Another dir in the site is not the installation.
+            $this->container('probe-tool-1', 'probe-tool', '/data/www/probe_example_com/tools', '2026-12-17T15:29:56Z'),
+        ]]);
+
+        $this->assertSame([
+            'probe-grafana-1' => [null, self::SITE_DIR],
+            'probe-phpfpm-1' => [null, self::SITE_DIR],
+            'probe-tool-1' => [HostContainer::NO_INSTALLATION, null],
+        ], $this->containers());
+    }
+
+    /**
+     * The htdocs of the site links to release 1.4.0, so a container of 1.3.0
+     * is from an old release. Before harvester 2.2.0, the current release is
+     * not known.
+     */
+    #[DataProvider('provideOldRelease')]
+    public function testFindsTheContainersOfAnOldRelease(?string $rootDirRealPath, ?string $expected): void
+    {
+        $this->process(DetectionType::DOCKER, self::SITE_DIR, $this->dockerData('probe', $rootDirRealPath));
+        $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
+            $this->container('probe-phpfpm-1', 'probe', '/data/www/probe_example_com/releases/1.4.0', '2026-12-17T15:29:56Z'),
+            $this->container('probe-old-phpfpm-1', 'probe', '/data/www/probe_example_com/releases/1.3.0', '2026-12-10T15:29:56Z'),
+        ]]);
+
+        $this->assertSame([
+            'probe-old-phpfpm-1' => [$expected, self::SITE_DIR],
+            'probe-phpfpm-1' => [null, self::SITE_DIR],
+        ], $this->containers());
+    }
+
+    /**
+     * @return iterable<string, array{?string, ?string}>
+     */
+    public static function provideOldRelease(): iterable
+    {
+        yield 'current release known' => ['/data/www/probe_example_com/releases/1.4.0', HostContainer::OLD_RELEASE];
+        yield 'current release not known' => [null, null];
     }
 
     public function testFindsTheProjectsWhoseDirIsGone(): void
@@ -158,13 +219,13 @@ class HostContainersHandlerTest extends KernelTestCase
      *
      * @return array<string, mixed>
      */
-    private function dockerData(?string $project): array
+    private function dockerData(?string $project, ?string $rootDirRealPath = null): array
     {
         $service = ['name' => 'phpfpm', 'image' => 'itkdev/php8.5-fpm', 'version' => 'alpine', 'ports' => [], 'source' => 'hub', 'state' => 'running', 'labels' => [], 'networks' => ['app'], 'imageId' => 'sha256:probe', 'repoDigests' => [], 'imageLabels' => []];
 
         return null === $project
             ? ['domain' => 'probe.example.com', 'containers' => [$service]]
-            : ['domain' => 'probe.example.com', 'project' => $project, 'containers' => [[...$service, 'profiles' => []]]];
+            : ['domain' => 'probe.example.com', 'project' => $project, ...(null === $rootDirRealPath ? [] : ['rootDirRealPath' => $rootDirRealPath]), 'containers' => [[...$service, 'profiles' => []]]];
     }
 
     /**
