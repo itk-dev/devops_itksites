@@ -49,6 +49,7 @@ class HostContainersHandlerTest extends KernelTestCase
             $this->container('adhoc', null, null, '2026-01-01T00:00:00Z'),
             // A service of the host, and an unknown service in its project.
             $this->container('traefik', 'traefik', '/data/traefik', '2026-01-01T00:00:00Z', service: 'traefik'),
+            $this->container('nvidia_smi_exporter', 'gpu-exporter', '/data/gpu-exporter', '2026-01-01T00:00:00Z', service: 'gpu-exporter'),
             $this->container('traefik-miner-1', 'traefik', '/data/traefik', '2026-01-01T00:00:00Z', service: 'miner'),
             // An unknown project outside the dir of the sites.
             $this->container('rogue-app-1', 'rogue', '/data/rogue', '2026-01-01T00:00:00Z'),
@@ -57,6 +58,7 @@ class HostContainersHandlerTest extends KernelTestCase
         $this->assertSame([
             'adhoc' => [HostContainer::UNMANAGED, null],
             'gone-phpfpm-1' => [HostContainer::NO_INSTALLATION, null],
+            'nvidia_smi_exporter' => [null, null],
             'probe-stg-cron-1' => [HostContainer::UNTAGGED_IMAGE, self::SITE_DIR],
             'probe-stg-phpfpm-1' => [null, self::SITE_DIR],
             'probe-stg-worker-1' => [HostContainer::RESTART_LOOP, self::SITE_DIR],
@@ -110,11 +112,14 @@ class HostContainersHandlerTest extends KernelTestCase
     {
         $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
             $this->container('probe-phpfpm-1', 'probe', '/data/www/probe_example_com/releases/1.4.0', '2026-12-17T15:29:56Z'),
+            // A project in a dir below the installation belongs to it.
+            $this->container('probe-grafana-1', 'probe-grafana', '/data/www/probe_example_com/htdocs/grafana', '2026-12-17T15:29:56Z'),
             // Another dir in the site is not the installation.
             $this->container('probe-tool-1', 'probe-tool', '/data/www/probe_example_com/tools', '2026-12-17T15:29:56Z'),
         ]]);
 
         $this->assertSame([
+            'probe-grafana-1' => [null, self::SITE_DIR],
             'probe-phpfpm-1' => [null, self::SITE_DIR],
             'probe-tool-1' => [HostContainer::NO_INSTALLATION, null],
         ], $this->containers());

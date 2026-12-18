@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#210](https://github.com/itk-dev/devops_itksites/pull/210)
+  Add the GPU exporter to the services of the host stacks. Link a compose
+  project in a dir below an installation, e.g. `htdocs/grafana`, to the
+  installation
 - [#208](https://github.com/itk-dev/devops_itksites/pull/208)
   New container finding "Old release": a container of a release of a site that
   is not the release that `htdocs` links to. It needs `rootDirRealPath` in the

@@ -185,9 +185,14 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
     }
 
     /**
-     * The installation in the dir of a compose project. A site that deploys
-     * releases runs compose in <site>/releases/<version>, and its installation
-     * is <site>/htdocs, a symlink to the current release, or <site>.
+     * The installation in the dir of a compose project:
+     *
+     *  1. The installation with the same dir.
+     *  2. For a site that deploys releases, compose runs in
+     *     <site>/releases/<version>. Its installation is <site>/htdocs, a
+     *     symlink to the current release, or <site>.
+     *  3. The installation with the nearest dir above, e.g. <site>/htdocs for
+     *     a site that runs a compose project in <site>/htdocs/grafana.
      *
      * @param array<string, Installation> $installations by dir key
      */
@@ -200,6 +205,12 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
 
         if (1 === preg_match(self::RELEASE_DIR, $key, $matches)) {
             return $installations[$matches[1].'/htdocs'] ?? $installations[$matches[1]] ?? null;
+        }
+
+        for ($parent = dirname($key); '.' !== $parent && '/' !== $parent; $parent = dirname($parent)) {
+            if (isset($installations[$parent])) {
+                return $installations[$parent];
+            }
         }
 
         return null;

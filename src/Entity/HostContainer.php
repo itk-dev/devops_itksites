@@ -85,6 +85,7 @@ class HostContainer extends AbstractBaseEntity implements \Stringable
         'node-exporter' => ['node-exporter', 'nginx'],
         'obs-alloy' => ['alloy'],
         'postfix-exporter' => ['postfix-exporter', 'nginx'],
+        'gpu-exporter' => ['gpu-exporter', 'nginx'],
     ];
 
     #[ORM\ManyToOne(targetEntity: Server::class, inversedBy: 'hostContainers')]
