@@ -6,6 +6,7 @@ namespace App\Entity;
 
 use App\Repository\InstallationRepository;
 use App\Types\FrameworkTypes;
+use App\Types\SiteType;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -151,9 +152,32 @@ class Installation extends AbstractHandlerResult implements \Stringable
         return $this->phpVersion;
     }
 
+    /**
+     * The PHP version from the php or symfony results, e.g. "8.4.28", or null
+     * when no result has sent one.
+     */
+    public function getKnownPhpVersion(): ?string
+    {
+        return in_array($this->phpVersion, [null, '', 'unknown'], true) ? null : $this->phpVersion;
+    }
+
+    /**
+     * The containers of the installation serve its docker sites, so a known
+     * version also replaces the version of these sites. That version comes
+     * from the image name and has no patch level.
+     */
     public function setPhpVersion(?string $phpVersion): self
     {
         $this->phpVersion = $phpVersion;
+
+        $known = $this->getKnownPhpVersion();
+        if (null !== $known) {
+            foreach ($this->sites as $site) {
+                if (SiteType::DOCKER === $site->getType()) {
+                    $site->setPhpVersion($known);
+                }
+            }
+        }
 
         return $this;
     }

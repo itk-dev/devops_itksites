@@ -30,6 +30,13 @@ class DashboardStatsTest extends KernelTestCase
         yield 'no month' => ['unknown', null];
     }
 
+    public function testThePhpEndOfLifeIsTheEndOfTheMinorVersion(): void
+    {
+        $this->assertSame('2028-12-31', DashboardStats::phpEol('8.4')?->format('Y-m-d'));
+        $this->assertSame('2028-12-31', DashboardStats::phpEol('8.4.29')?->format('Y-m-d'));
+        $this->assertNull(DashboardStats::phpEol('unknown'));
+    }
+
     /**
      * Each listed repository has advisories or a support end within SOON, and
      * the repositories with ended support come first.

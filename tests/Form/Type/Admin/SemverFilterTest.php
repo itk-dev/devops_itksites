@@ -68,7 +68,8 @@ class SemverFilterTest extends KernelTestCase
         $dql = $qb->getDQL();
         self::assertStringContainsString('SEMVER_NUMERIC(entity.frameworkVersion) > :frameworkVersion_0_min', $dql, 'Exclusive range must use > on the lower bound');
         self::assertStringContainsString('SEMVER_NUMERIC(entity.frameworkVersion) < :frameworkVersion_0_max', $dql, 'Exclusive range must use < on the upper bound');
-        self::assertSame(10_000_000_000_000, $qb->getParameter('frameworkVersion_0_min')?->getValue());
+        // "10" is all of 10.*, so the exclusive range starts after 10.9999.9999.
+        self::assertSame(10_999_999_999_999, $qb->getParameter('frameworkVersion_0_min')?->getValue());
         self::assertSame(11_000_300_000_000, $qb->getParameter('frameworkVersion_0_max')?->getValue());
     }
 
@@ -117,7 +118,7 @@ class SemverFilterTest extends KernelTestCase
         self::assertStringContainsString('SEMVER_NUMERIC(entity.frameworkVersion) >= :frameworkVersion_0_min', $dql);
         self::assertStringContainsString('SEMVER_NUMERIC(entity.frameworkVersion) <= :frameworkVersion_0_max', $dql);
         self::assertSame(11_000_000_000_000, $qb->getParameter('frameworkVersion_0_min')?->getValue());
-        self::assertSame(11_000_200_000_000, $qb->getParameter('frameworkVersion_0_max')?->getValue());
+        self::assertSame(11_000_200_009_999, $qb->getParameter('frameworkVersion_0_max')?->getValue());
     }
 
     public function testApplyAutoPromotesGtWithValue2ToExclusiveRange(): void
@@ -141,7 +142,7 @@ class SemverFilterTest extends KernelTestCase
 
         $this->apply($qb, '<', '11.2.0', '11.0.0');
 
-        self::assertSame(11_000_000_000_000, $qb->getParameter('frameworkVersion_0_min')?->getValue());
+        self::assertSame(11_000_000_009_999, $qb->getParameter('frameworkVersion_0_min')?->getValue());
         self::assertSame(11_000_200_000_000, $qb->getParameter('frameworkVersion_0_max')?->getValue());
     }
 
@@ -151,9 +152,33 @@ class SemverFilterTest extends KernelTestCase
 
         $this->apply($qb, '=', '11.0.0', '11.2.0');
 
-        $dql = $qb->getDQL();
-        self::assertStringNotContainsString('_min', $dql, '= operator with value2 must remain a single-value match');
-        self::assertSame(11_000_000_000_000, $qb->getParameter('frameworkVersion_0')?->getValue());
+        self::assertSame(11_000_000_000_000, $qb->getParameter('frameworkVersion_0_min')?->getValue());
+        self::assertSame(11_000_000_009_999, $qb->getParameter('frameworkVersion_0_max')?->getValue(), '= with value2 must match 11.0.0 only');
+    }
+
+    /**
+     * A version is a prefix: "= 8.4" finds the sites on 8.4.28, and "!= 8.4" leaves them out.
+     */
+    #[DataProvider('prefixCases')]
+    public function testApplyMatchesAVersionAsAPrefix(string $comparison, string $userValue, string $between, int $min, int $max): void
+    {
+        $qb = $this->makeInstallationQueryBuilder();
+
+        $this->apply($qb, $comparison, $userValue);
+
+        self::assertStringContainsString('SEMVER_NUMERIC(entity.frameworkVersion) '.$between.' :frameworkVersion_0_min AND :frameworkVersion_0_max', $qb->getDQL());
+        self::assertSame($min, $qb->getParameter('frameworkVersion_0_min')?->getValue());
+        self::assertSame($max, $qb->getParameter('frameworkVersion_0_max')?->getValue());
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, int, int}>
+     */
+    public static function prefixCases(): iterable
+    {
+        yield 'minor equals' => ['=', '8.4', 'BETWEEN', 8_000_400_000_000, 8_000_499_999_999];
+        yield 'patch equals' => ['=', '8.4.28', 'BETWEEN', 8_000_400_280_000, 8_000_400_289_999];
+        yield 'minor not equals' => ['!=', '8.4', 'NOT BETWEEN', 8_000_400_000_000, 8_000_499_999_999];
     }
 
     /**
@@ -161,10 +186,13 @@ class SemverFilterTest extends KernelTestCase
      */
     public static function semverFilterCases(): iterable
     {
-        yield 'less-than-or-equal' => ['<=', '10.6.3', 10_000_600_030_000];
-        yield 'greater-than' => ['>', '10.0.0', 10_000_000_000_000];
-        yield 'equals' => ['=', '10.5.9', 10_000_500_090_000];
-        yield 'v-prefix accepted' => ['<=', 'v5.5.40', 5_000_500_400_000];
+        // <= and > compare with the end of the prefix, >= and < with its start.
+        yield 'less-than-or-equal' => ['<=', '10.6.3', 10_000_600_039_999];
+        yield 'less-than-or-equal minor' => ['<=', '8.3', 8_000_399_999_999];
+        yield 'greater-than' => ['>', '10.0.0', 10_000_000_009_999];
+        yield 'greater-than-or-equal' => ['>=', '8.4', 8_000_400_000_000];
+        yield 'less-than' => ['<', '8.4', 8_000_400_000_000];
+        yield 'v-prefix accepted' => ['<=', 'v5.5.40', 5_000_500_409_999];
     }
 
     private function apply(QueryBuilder $qb, string $comparison, string $userValue, string $userValue2 = ''): void
