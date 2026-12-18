@@ -28,6 +28,11 @@ class HostContainer extends AbstractBaseEntity implements \Stringable
     public const string GHOST = 'ghost';
 
     /**
+     * A container of a release of a site that is not the current release.
+     */
+    public const string OLD_RELEASE = 'old_release';
+
+    /**
      * A compose project that the dir ran as before: the dir now runs as another project.
      */
     public const string LEFTOVER = 'leftover';
@@ -60,6 +65,7 @@ class HostContainer extends AbstractBaseEntity implements \Stringable
     public const array FINDINGS = [
         'Restart loop' => self::RESTART_LOOP,
         'Ghost' => self::GHOST,
+        'Old release' => self::OLD_RELEASE,
         'Old project' => self::LEFTOVER,
         'Orphan' => self::ORPHAN,
         'No installation' => self::NO_INSTALLATION,
