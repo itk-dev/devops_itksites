@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service;
 
+use App\Entity\PhpRelease;
 use App\Entity\StatsSnapshot;
 use App\Service\DashboardStats;
 use Doctrine\ORM\EntityManagerInterface;
@@ -28,6 +29,33 @@ class DashboardStatsTest extends KernelTestCase
         yield 'leap year' => ['02/2028', '2028-02-29'];
         yield 'empty' => ['', null];
         yield 'no month' => ['unknown', null];
+    }
+
+    /**
+     * The fixtures have the php.net releases of each branch, and the sites
+     * run older patch releases.
+     */
+    public function testThePhpVersionsHaveTheEndOfLifeAndStatusOfTheirBranch(): void
+    {
+        $rows = [];
+        foreach (self::getContainer()->get(DashboardStats::class)->phpVersions() as $row) {
+            $rows[$row['version']] = [$row['eol']?->format('Y-m-d'), $row['status']];
+        }
+
+        $this->assertSame(['2028-12-31', PhpRelease::INSECURE], $rows['8.4.5']);
+        $this->assertSame(['2027-12-31', PhpRelease::OUTDATED], $rows['8.3.30']);
+        $this->assertSame(['2027-12-31', null], $rows['8.3']);
+        $this->assertSame(['2025-12-31', PhpRelease::UNSUPPORTED], $rows['8.1']);
+    }
+
+    /**
+     * The fixtures have a container in a restart loop, one that compose does
+     * not manage and one without a finding. An untagged image alone is not
+     * counted.
+     */
+    public function testItCountsTheContainersWithFindings(): void
+    {
+        $this->assertSame(2, self::getContainer()->get(DashboardStats::class)->containersWithFindings());
     }
 
     /**

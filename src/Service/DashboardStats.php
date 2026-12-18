@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\GitRepo;
+use App\Entity\PhpRelease;
 use App\Entity\Server;
 use App\Repository\AdvisoryRepository;
 use App\Repository\DetectionResultRepository;
 use App\Repository\DockerImageRepository;
 use App\Repository\DomainRepository;
 use App\Repository\GitRepoRepository;
+use App\Repository\HostContainerRepository;
 use App\Repository\InstallationRepository;
+use App\Repository\PhpReleaseRepository;
 use App\Repository\SecurityContractRepository;
 use App\Repository\ServerRepository;
 use App\Repository\SiteRepository;
@@ -30,21 +33,6 @@ use Symfony\Component\Uid\Ulid;
 final readonly class DashboardStats
 {
     /**
-     * The end of security support for each PHP version.
-     *
-     * @see https://www.php.net/supported-versions.php
-     */
-    public const array PHP_EOL = [
-        '7.4' => '2022-11-28',
-        '8.0' => '2023-11-26',
-        '8.1' => '2025-12-31',
-        '8.2' => '2026-12-31',
-        '8.3' => '2027-12-31',
-        '8.4' => '2028-12-31',
-        '8.5' => '2029-12-31',
-    ];
-
-    /**
      * An end of life closer than this is a warning.
      */
     public const string SOON = '+6 months';
@@ -60,7 +48,9 @@ final readonly class DashboardStats
         private DockerImageRepository $dockerImageRepository,
         private DomainRepository $domainRepository,
         private GitRepoRepository $gitRepoRepository,
+        private HostContainerRepository $hostContainerRepository,
         private InstallationRepository $installationRepository,
+        private PhpReleaseRepository $phpReleaseRepository,
         private SecurityContractRepository $securityContractRepository,
         private ServerRepository $serverRepository,
         private SiteRepository $siteRepository,
@@ -103,7 +93,8 @@ final readonly class DashboardStats
             'repositoriesToUpgrade' => count($this->repositoriesToUpgrade()),
             'drupalInsecureInstallations' => $this->drupalInsecureInstallations(),
             'abandonedPackageInstallations' => $this->abandonedPackageInstallations(),
-            'sitesOnEndedPhp' => $ended($this->phpVersions(), 'sites'),
+            'sitesOnEndedPhp' => $ended($phpVersions = $this->phpVersions(), 'sites'),
+            'sitesOnInsecurePhp' => array_sum(array_map(static fn (array $row): int => PhpRelease::INSECURE === $row['status'] ? $row['sites'] : 0, $phpVersions)),
             'serversOnEndedSystem' => $ended($this->serverSystems(), 'servers'),
             ...$this->counts(),
         ];
@@ -180,15 +171,22 @@ final readonly class DashboardStats
 
     /**
      * The number of sites on each PHP version, newest first, with the end of
-     * security support of the version.
+     * security support of the version and its status from php.net.
      *
-     * @return list<array{version: string, sites: int, eol: ?\DateTimeImmutable}>
+     * @return list<array{version: string, sites: int, eol: ?\DateTimeImmutable, status: ?string, release: ?PhpRelease}>
      */
     public function phpVersions(): array
     {
         $rows = [];
         foreach ($this->siteRepository->countByPhpVersion() as $version => $sites) {
-            $rows[] = ['version' => (string) $version, 'sites' => $sites, 'eol' => self::phpEol((string) $version)];
+            $release = $this->phpReleaseRepository->findForVersion((string) $version);
+            $rows[] = [
+                'version' => (string) $version,
+                'sites' => $sites,
+                'eol' => $release?->getSecuritySupportEnd(),
+                'status' => $release?->status((string) $version),
+                'release' => $release,
+            ];
         }
         usort($rows, static fn (array $a, array $b): int => version_compare($b['version'], $a['version']));
 
@@ -240,7 +238,7 @@ final readonly class DashboardStats
         $phpEol = [];
         foreach ($this->siteRepository->findPhpVersionsPerInstallation() as $installation => $versions) {
             foreach ($versions as $version) {
-                $phpEol[$installation] = $earliest($phpEol[$installation] ?? null, self::phpEol($version));
+                $phpEol[$installation] = $earliest($phpEol[$installation] ?? null, $this->phpReleaseRepository->findForVersion($version)?->getSecuritySupportEnd());
             }
         }
 
@@ -267,14 +265,6 @@ final readonly class DashboardStats
         usort($rows, static fn (array $a, array $b): int => [$before($b, $now), $b['advisories']] <=> [$before($a, $now), $a['advisories']]);
 
         return $rows;
-    }
-
-    /**
-     * The end of security support of a PHP version, or null when unknown.
-     */
-    public static function phpEol(string $version): ?\DateTimeImmutable
-    {
-        return isset(self::PHP_EOL[$version]) ? new \DateTimeImmutable(self::PHP_EOL[$version]) : null;
     }
 
     /**
@@ -313,6 +303,11 @@ final readonly class DashboardStats
     public function installationsWithGitChanges(): int
     {
         return $this->installationRepository->countWithGitChanges();
+    }
+
+    public function containersWithFindings(): int
+    {
+        return $this->hostContainerRepository->countWithFindings();
     }
 
     public function expiredServiceAgreements(): int

@@ -92,6 +92,11 @@ class Server extends AbstractBaseEntity implements UserInterface, \Stringable
     #[ORM\OrderBy(['name' => \SortDirection::Ascending])]
     private Collection $traefikRouters;
 
+    /** @var Collection<int, HostContainer> */
+    #[ORM\OneToMany(targetEntity: HostContainer::class, mappedBy: 'server')]
+    #[ORM\OrderBy(['name' => \SortDirection::Ascending])]
+    private Collection $hostContainers;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $lastContactAt = null;
 
@@ -107,6 +112,7 @@ class Server extends AbstractBaseEntity implements UserInterface, \Stringable
         $this->detectionResults = new ArrayCollection();
         $this->installations = new ArrayCollection();
         $this->traefikRouters = new ArrayCollection();
+        $this->hostContainers = new ArrayCollection();
     }
 
     /**
@@ -115,6 +121,14 @@ class Server extends AbstractBaseEntity implements UserInterface, \Stringable
     public function getTraefikRouters(): Collection
     {
         return $this->traefikRouters;
+    }
+
+    /**
+     * @return Collection<int, HostContainer>
+     */
+    public function getHostContainers(): Collection
+    {
+        return $this->hostContainers;
     }
 
     #[\Override]

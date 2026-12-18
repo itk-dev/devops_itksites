@@ -5,14 +5,25 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Entity\AbstractBaseEntity;
+use App\Entity\PhpRelease;
+use App\Repository\PhpReleaseRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Contracts\Registry\AdminControllerRegistryInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Twig\Attribute\AsTwigFunction;
 
 class AppExtension
 {
-    public function __construct(private readonly AdminUrlGenerator $adminUrlGenerator, private readonly AdminControllerRegistryInterface $crudControllerRegistry)
+    public function __construct(private readonly AdminUrlGenerator $adminUrlGenerator, private readonly AdminControllerRegistryInterface $crudControllerRegistry, private readonly PhpReleaseRepository $phpReleaseRepository)
     {
+    }
+
+    /**
+     * The php.net releases of the branch of a PHP version, e.g. "8.4.29".
+     */
+    #[AsTwigFunction(name: 'php_release')]
+    public function phpRelease(string $version): ?PhpRelease
+    {
+        return $this->phpReleaseRepository->findForVersion($version);
     }
 
     #[AsTwigFunction(name: 'has_display')]

@@ -7,6 +7,7 @@ namespace App\Types;
 class DetectionType
 {
     public const COMPOSER = 'composer';
+    public const CONTAINERS = 'containers';
     public const DIRECTORY = 'dir';
     public const DOCKER = 'docker';
     public const DRUPAL = 'drupal';
@@ -19,10 +20,11 @@ class DetectionType
     /**
      * The types of results that describe the server, not a dir on the server.
      */
-    public const array SERVER_TYPES = [self::DIRECTORY, self::TRAEFIK];
+    public const array SERVER_TYPES = [self::CONTAINERS, self::DIRECTORY, self::TRAEFIK];
 
     public const CHOICES = [
         'Composer' => self::COMPOSER,
+        'Containers' => self::CONTAINERS,
         'Directory' => self::DIRECTORY,
         'Docker' => self::DOCKER,
         'Drupal' => self::DRUPAL,

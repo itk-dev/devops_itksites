@@ -10,7 +10,7 @@ images, packages, modules, CVEs, and git repositories.
 
 ## Technology Stack
 
-- **Language**: PHP 8.4+ (Symfony 8.2)
+- **Language**: PHP 8.5+ (Symfony 8.2)
 - **API**: API Platform 5.0 (REST)
 - **Admin UI**: EasyAdmin 5.x
 - **Database**: Doctrine ORM 3.x / DBAL 4.x with MariaDB
@@ -64,7 +64,7 @@ truncated and rebuilt by replaying DetectionResults. Manually maintained data
 ## Development Environment
 
 ```sh
-# Start services (MariaDB, PHP-FPM 8.4, Nginx, RabbitMQ, Mailpit, mock OIDC IdP)
+# Start services (MariaDB, PHP-FPM 8.5, Nginx, RabbitMQ, Mailpit, mock OIDC IdP)
 docker compose pull && docker compose up --detach
 
 # Install dependencies

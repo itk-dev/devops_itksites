@@ -19,6 +19,7 @@ class PaginationTest extends ApiTestCase
 {
     use RefreshDatabaseTrait;
 
+    #[\Override]
     protected static ?bool $alwaysBootKernel = true;
 
     /**

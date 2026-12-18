@@ -77,37 +77,43 @@ class SemverFilter implements FilterInterface
         $parameter = $filterDataDto->getParameterName();
 
         // The SEMVER_NUMERIC DQL function returns NULL for non-semver inputs,
-        // and a NULL comparison is always falsy in SQL — so non-semver rows
-        // (e.g. "?", "unknown", "main") are automatically excluded. We compute
-        // the user-input numeric in PHP and bind it as a single BIGINT rather
-        // than passing the string through SEMVER_NUMERIC again — otherwise
-        // Doctrine would emit the placeholder five times (the function
-        // references its argument five times) and PDO would complain about
-        // bound-variable count.
+        // and a NULL comparison is always falsy in SQL, so non-semver rows
+        // (e.g. "?", "unknown", "main") are excluded. The user input is bound
+        // as BIGINT values from PHP: passing the string through SEMVER_NUMERIC
+        // again would emit the placeholder five times.
+        //
+        // A version is a prefix: "8.4" is all of 8.4.*, so "= 8.4" finds
+        // 8.4.28, "<= 8.4" includes it and "> 8.4" starts at 8.5.
+        $field = sprintf('SEMVER_NUMERIC(%s.%s)', $alias, $property);
+
         if ($isRange) {
             $inclusive = in_array($comparison, [
                 SemverFilterType::COMPARISON_BETWEEN,
                 SemverFilterType::COMPARISON_GTE,
                 SemverFilterType::COMPARISON_LTE,
             ], true);
-            [$lowerOp, $upperOp] = $inclusive ? ['>=', '<='] : ['>', '<'];
 
-            // Sort the two values numerically so the user can enter them in any
-            // order — "< 11.3.0" with value2 = "10.0.0" still produces a sane
-            // range, not an unsatisfiable WHERE.
-            $a = SemverNumeric::toNumeric($value);
-            $b = SemverNumeric::toNumeric($value2);
-            [$min, $max] = $a <= $b ? [$a, $b] : [$b, $a];
+            // Sort the two values so the user can enter them in any order:
+            // "< 11.3.0" with value2 = "10.0.0" still gives a sane range.
+            $values = [$value, $value2];
+            usort($values, static fn (string $a, string $b): int => SemverNumeric::toNumeric($a) <=> SemverNumeric::toNumeric($b));
+            $low = SemverNumeric::range($values[0]);
+            $high = SemverNumeric::range($values[1]);
 
             $queryBuilder
-                ->andWhere(sprintf(
-                    'SEMVER_NUMERIC(%1$s.%2$s) %3$s :%4$s_min AND SEMVER_NUMERIC(%1$s.%2$s) %5$s :%4$s_max',
-                    $alias,
-                    $property,
-                    $lowerOp,
-                    $parameter,
-                    $upperOp,
-                ))
+                ->andWhere(sprintf('%1$s %2$s :%3$s_min AND %1$s %4$s :%3$s_max', $field, $inclusive ? '>=' : '>', $parameter, $inclusive ? '<=' : '<'))
+                ->setParameter($parameter.'_min', $inclusive ? $low[0] : $low[1])
+                ->setParameter($parameter.'_max', $inclusive ? $high[1] : $high[0])
+            ;
+
+            return;
+        }
+
+        [$min, $max] = SemverNumeric::range($value);
+
+        if (in_array($comparison, [SemverFilterType::COMPARISON_EQ, SemverFilterType::COMPARISON_NEQ], true)) {
+            $queryBuilder
+                ->andWhere(sprintf('%1$s %2$sBETWEEN :%3$s_min AND :%3$s_max', $field, SemverFilterType::COMPARISON_NEQ === $comparison ? 'NOT ' : '', $parameter))
                 ->setParameter($parameter.'_min', $min)
                 ->setParameter($parameter.'_max', $max)
             ;
@@ -116,14 +122,8 @@ class SemverFilter implements FilterInterface
         }
 
         $queryBuilder
-            ->andWhere(sprintf(
-                'SEMVER_NUMERIC(%1$s.%2$s) %3$s :%4$s',
-                $alias,
-                $property,
-                $comparison,
-                $parameter,
-            ))
-            ->setParameter($parameter, SemverNumeric::toNumeric($value))
+            ->andWhere(sprintf('%s %s :%s', $field, $comparison, $parameter))
+            ->setParameter($parameter, in_array($comparison, [SemverFilterType::COMPARISON_GT, SemverFilterType::COMPARISON_LTE], true) ? $max : $min)
         ;
     }
 }

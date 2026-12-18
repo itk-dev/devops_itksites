@@ -88,4 +88,21 @@ class SemverNumeric extends FunctionNode
             + $patch * 10_000
             + $extra;
     }
+
+    /**
+     * The lowest and the highest numeric value of the versions that start with
+     * $version. Thus "8.4" gives the range of 8.4.*, and "8.4.28" the range of
+     * 8.4.28.*. A version with four segments gives one value.
+     *
+     * @return array{int, int}
+     */
+    public static function range(string $version): array
+    {
+        $segments = array_slice(explode('.', ltrim($version, 'vV')), 0, 4);
+        $min = self::toNumeric(implode('.', $segments));
+        $last = count($segments) - 1;
+        $segments[$last] = (string) ((int) $segments[$last] + 1);
+
+        return [$min, self::toNumeric(implode('.', $segments)) - 1];
+    }
 }

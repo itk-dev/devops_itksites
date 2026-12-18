@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.25.0] - 2026-12-18
+
+- [#206](https://github.com/itk-dev/devops_itksites/pull/206)
+  Show the detail pages in tabs and panels. Each detail page shows the items
+  that need action on top, and the badge of a tab counts them
+- [#205](https://github.com/itk-dev/devops_itksites/pull/205)
+  Process the new `containers` result of harvester 2.x. Show the Docker
+  containers of each server on a tab of the server page, with a finding:
+  restart loop, ghost project, old project name, orphaned service, no
+  installation, not compose or untagged image. The site and installation
+  detail pages show the containers in their dir. The dashboard counts the
+  containers to clean up
+- [#203](https://github.com/itk-dev/devops_itksites/pull/203)
+  Show the sections of the dashboard in panels, like the fieldsets on the
+  detail pages
+- [#201](https://github.com/itk-dev/devops_itksites/pull/201)
+  Mark PHP versions as unsupported, insecure or outdated on the site list and
+  the dashboard. The new `app:php:check-releases` reads the PHP releases from
+  php.net each day. The dashboard reads the end of PHP support from php.net and
+  counts the sites on an insecure PHP patch release
+- [#200](https://github.com/itk-dev/devops_itksites/pull/200)
+  Update PHP to 8.5. Add `#[\Override]` to the overridden test properties, as
+  the Rector rules for PHP 8.5 require
+- [#202](https://github.com/itk-dev/devops_itksites/pull/202)
+  Update guzzlehttp/guzzle to 8.8.1 for a security fix
+- [#199](https://github.com/itk-dev/devops_itksites/pull/199)
+  Show the full PHP version of docker sites, e.g. 8.4.29, from the `php` and
+  `symfony` results. The image name gives the version only when no result has
+  it. The semver filters read a version as a prefix: `= 8.4` finds 8.4.29
+
 ## [1.24.0] - 2026-12-16
 
 - [#197](https://github.com/itk-dev/devops_itksites/pull/197)
@@ -549,7 +579,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.0] - 2022-09-15
 
-[Unreleased]: https://github.com/itk-dev/devops_itksites/compare/1.24.0...HEAD
+[Unreleased]: https://github.com/itk-dev/devops_itksites/compare/1.25.0...HEAD
+[1.25.0]: https://github.com/itk-dev/devops_itksites/compare/1.24.0...1.25.0
 [1.24.0]: https://github.com/itk-dev/devops_itksites/compare/1.23.0...1.24.0
 [1.23.0]: https://github.com/itk-dev/devops_itksites/compare/1.22.0...1.23.0
 [1.22.0]: https://github.com/itk-dev/devops_itksites/compare/1.21.0...1.22.0

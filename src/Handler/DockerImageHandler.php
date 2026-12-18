@@ -48,7 +48,8 @@ readonly class DockerImageHandler implements DetectionResultHandlerInterface
             $site = $this->siteFactory->getSite('', $detectionResult);
             $site->setDetectionResult($detectionResult);
             $site->setType(SiteType::DOCKER);
-            $site->setPhpVersion($this->getPhpVersionFromContainers($data->containers));
+            // The php and symfony results have the patch level, the image name has not.
+            $site->setPhpVersion($site->getInstallation()->getKnownPhpVersion() ?? $this->getPhpVersionFromContainers($data->containers));
             $site->setConfigFilePath('');
 
             $domains = $this->domainFactory->getDomains($data->domain, $site, $detectionResult);

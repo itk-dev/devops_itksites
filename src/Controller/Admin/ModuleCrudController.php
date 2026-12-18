@@ -13,6 +13,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 
 /**
@@ -43,13 +44,23 @@ class ModuleCrudController extends AbstractCrudController
     #[\Override]
     public function configureFields(string $pageName): iterable
     {
-        yield TextField::new('displayName')->setColumns(6);
+        yield FormField::addTab('Module', 'fa fa-puzzle-piece');
+        // Two columns of panels. The order of the fields also sets the order of the columns on the index page.
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Module', 'fa fa-puzzle-piece');
+        yield TextField::new('displayName')->setColumns(12);
         yield TextMonospaceField::new('package')->setColumns(6);
         yield TextMonospaceField::new('name')->setColumns(6);
-        yield AssociationField::new('moduleVersions')->setColumns(6);
+        yield AssociationField::new('composerPackage')->onlyOnDetail()->setLabel('Composer package')->setColumns(12);
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Versions', 'fa fa-cubes');
+        yield AssociationField::new('moduleVersions')->setColumns(12)->setLabel(Crud::PAGE_DETAIL === $pageName ? false : null);
         yield AdvisoryCountField::new('composerPackage.advisoryCount')->onlyOnIndex()->setLabel('Adv.')->setCssClass('text-center');
-        yield AssociationField::new('composerPackage')->onlyOnDetail()->setLabel('Composer package');
-        yield AdvisoryCountField::new('advisories')->onlyOnDetail();
+
+        yield FormField::addTab('Advisories', 'fa fa-skull-crossbones')->onlyOnDetail()
+            ->setBadge(static fn (Module $module): ?int => $module->getAdvisories()->count() ?: null, 'danger');
+        yield FormField::addFieldset('Advisories', 'fa fa-skull-crossbones')->onlyOnDetail()->setHelp('The advisories for the Composer package of the module.');
+        yield AdvisoryCountField::new('advisories', false)->onlyOnDetail()->setColumns(12);
     }
 
     #[\Override]

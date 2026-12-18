@@ -1,0 +1,31 @@
+{# @var entity \App\Entity\Server #}
+{% set danger = [] %}
+{% set warning = [] %}
+
+{% if entity.lastContactAt is null %}
+    {% set danger = danger|merge(['The harvester has not sent data from this server.']) %}
+{% elseif entity.lastContactAt < date(constant('App\\Service\\DashboardStats::STALE')) %}
+    {% set danger = danger|merge(['No harvester contact since ' ~ entity.lastContactAt|date('Y-m-d H:i') ~ '.']) %}
+{% endif %}
+
+{% set count = entity.installations|filter(installation => installation.advisories is not empty)|length %}
+{% if count > 0 %}
+    {% set danger = danger|merge(['Installations with advisories: ' ~ count ~ '.']) %}
+{% endif %}
+
+{% set count = entity.hostContainers|filter(container => container.needsAction)|length %}
+{% if count > 0 %}
+    {% set warning = warning|merge(['Containers that need action: ' ~ count ~ '. See the Containers tab.']) %}
+{% endif %}
+
+{% set count = entity.traefikRouters|filter(router => router.errors is not empty)|length %}
+{% if count > 0 %}
+    {% set warning = warning|merge(['Traefik routes with errors: ' ~ count ~ '. See the Traefik routes tab.']) %}
+{% endif %}
+
+{% set count = entity.installations|filter(installation => installation.gitChangesCount > 0)|length %}
+{% if count > 0 %}
+    {% set warning = warning|merge(['Installations with git changes on the server: ' ~ count ~ '.']) %}
+{% endif %}
+
+{{ include('admin/attention/_alerts.html.twig', {danger: danger, warning: warning}, with_context: false) }}

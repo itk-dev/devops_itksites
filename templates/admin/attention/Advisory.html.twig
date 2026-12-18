@@ -1,0 +1,5 @@
+{# @var entity \App\Entity\Advisory #}
+{% set count = entity.sites|length %}
+{% if count > 0 %}
+    {{ include('admin/attention/_alerts.html.twig', {danger: ['Sites with this advisory: ' ~ count ~ '. See the Affected sites tab.']}, with_context: false) }}
+{% endif %}

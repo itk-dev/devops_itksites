@@ -1,0 +1,33 @@
+# The PHP branches from php.net, as app:php:check-releases stores them.
+# The sites run older patch releases, so they show as insecure or outdated.
+
+App\Entity\PhpRelease:
+    php_release/8.5:
+        __construct: ["8.5"]
+        securitySupportEnd: '<(new DateTimeImmutable("2029-12-31"))>'
+        __calls:
+            - setReleases: ["8.5.14", "8.5.14"]
+    php_release/8.4:
+        __construct: ["8.4"]
+        securitySupportEnd: '<(new DateTimeImmutable("2028-12-31"))>'
+        __calls:
+            - setReleases: ["8.4.29", "8.4.29"]
+    php_release/8.3:
+        __construct: ["8.3"]
+        securitySupportEnd: '<(new DateTimeImmutable("2027-12-31"))>'
+        __calls:
+            - setReleases: ["8.3.38", "8.3.30"]
+    php_release/8.2:
+        __construct: ["8.2"]
+        securitySupportEnd: '<(new DateTimeImmutable("2026-12-31"))>'
+        __calls:
+            - setReleases: ["8.2.37", "8.2.37"]
+    php_release/8.1:
+        __construct: ["8.1"]
+        securitySupportEnd: '<(new DateTimeImmutable("2025-12-31"))>'
+    php_release/8.0:
+        __construct: ["8.0"]
+        securitySupportEnd: '<(new DateTimeImmutable("2023-11-26"))>'
+    php_release/7.4:
+        __construct: ["7.4"]
+        securitySupportEnd: '<(new DateTimeImmutable("2022-11-28"))>'

@@ -1,0 +1,51 @@
+{# @var field \EasyCorp\Bundle\EasyAdminBundle\Dto\FieldDto #}
+{# A table of App\Entity\HostContainer. With "showDir", the dir of the compose project, for a list of all the containers of a server.
+   Containers that need action come first, with a highlighted row. #}
+{% set show_dir = field.customOptions.get('showDir') %}
+{% set state_colors = {running: 'success', restarting: 'danger', exited: 'secondary', created: 'secondary'} %}
+{% set finding_colors = constant('App\\Controller\\Admin\\HostContainerCrudController::FINDING_BADGES') %}
+{% if field.value is empty %}
+    <span class="text-muted">None</span>
+{% else %}
+    <table class="table table-sm table-borderless">
+        <thead>
+            <tr>
+                <th>Container</th>
+                <th>Image</th>
+                <th>State</th>
+                <th class="text-end">Restarts</th>
+                <th>Created</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for container in field.value|sort((a, b) => b.needsAction <=> a.needsAction) %}
+                <tr class="{{ container.needsAction ? 'table-warning' }}">
+                    <td>
+                        <a href="{{ ea_url().unsetAll().setController('App\\Controller\\Admin\\HostContainerCrudController').setAction('detail').setEntityId(container.id) }}"><code>{{ container.name }}</code></a>
+                        {% if container.finding %}
+                            <twig:ea:Badge variant="{{ finding_colors[container.finding] }}">{{ container.findingLabel }}</twig:ea:Badge>
+                        {% endif %}
+                        <div class="small text-body-secondary">{{ container.composeProject }} / {{ container.composeService }}</div>
+                        {% if show_dir and container.workingDir %}
+                            <div class="small text-body-secondary">
+                                {% if container.installation %}
+                                    <a href="{{ ea_url().unsetAll().setController('App\\Controller\\Admin\\InstallationCrudController').setAction('detail').setEntityId(container.installation.id) }}">{{ container.workingDir }}</a>
+                                {% else %}
+                                    {{ container.workingDir }}
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </td>
+                    <td><code>{{ container.image }}</code></td>
+                    <td><twig:ea:Badge variant="{{ state_colors[container.state] ?? 'warning' }}">{{ container.state }}</twig:ea:Badge></td>
+                    <td class="text-end">{{ container.restartCount }}</td>
+                    <td class="text-nowrap">
+                        {% if container.containerCreatedAt %}
+                            <time datetime="{{ container.containerCreatedAt|date('c') }}" title="{{ container.containerCreatedAt|date('Y-m-d H:i') }}">{{ container.containerCreatedAt|date('Y-m-d') }}</time>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}
