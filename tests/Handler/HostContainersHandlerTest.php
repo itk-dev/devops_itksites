@@ -59,23 +59,47 @@ class HostContainersHandlerTest extends KernelTestCase
     }
 
     /**
-     * The compose file of the installation has only the phpfpm service, so the
-     * worker of the current project is an orphan.
+     * The docker result names the project of the dir and lists its services, so
+     * the newer containers of the old project and the worker of a removed
+     * service are found.
      */
-    public function testFindsTheContainersOfRemovedServices(): void
+    public function testUsesTheProjectAndTheServicesOfTheDockerResult(): void
     {
-        $this->process(DetectionType::DOCKER, self::SITE_DIR, ['domain' => 'probe.example.com', 'containers' => [
-            ['name' => 'phpfpm', 'image' => 'itkdev/php8.5-fpm', 'version' => 'alpine', 'ports' => [], 'source' => 'hub', 'state' => 'running', 'labels' => [], 'networks' => ['app'], 'imageId' => 'sha256:probe', 'repoDigests' => [], 'imageLabels' => []],
-        ]]);
+        $this->process(DetectionType::DOCKER, self::SITE_DIR, $this->dockerData('probe-stg'));
         $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
+            $this->container('probe-phpfpm-1', 'probe', self::DOCKER_DIR, '2026-12-18T08:00:00Z'),
             $this->container('probe-stg-phpfpm-1', 'probe-stg', self::DOCKER_DIR, '2026-12-17T15:29:56Z'),
             $this->container('probe-stg-worker-1', 'probe-stg', self::DOCKER_DIR, '2026-12-17T15:29:56Z', service: 'worker'),
         ]]);
 
         $this->assertSame([
+            'probe-phpfpm-1' => [HostContainer::LEFTOVER, self::SITE_DIR],
             'probe-stg-phpfpm-1' => [null, self::SITE_DIR],
             'probe-stg-worker-1' => [HostContainer::ORPHAN, self::SITE_DIR],
         ], $this->containers());
+    }
+
+    /**
+     * Before harvester 2.1.0, the docker result has no project and lists only
+     * the services of the active profiles, so a service is not an orphan.
+     */
+    public function testFindsNoOrphansWithAnOlderDockerResult(): void
+    {
+        $this->process(DetectionType::DOCKER, self::SITE_DIR, $this->dockerData(null));
+        $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
+            $this->container('probe-stg-worker-1', 'probe-stg', self::DOCKER_DIR, '2026-12-17T15:29:56Z', service: 'worker'),
+        ]]);
+
+        $this->assertSame(['probe-stg-worker-1' => [null, self::SITE_DIR]], $this->containers());
+    }
+
+    public function testFindsTheProjectsWhoseDirIsGone(): void
+    {
+        $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
+            $this->container('removed-phpfpm-1', 'removed', '/data/www/removed/htdocs', '2026-01-01T00:00:00Z', dirExists: false),
+        ]]);
+
+        $this->assertSame(['removed-phpfpm-1' => [HostContainer::GHOST, null]], $this->containers());
     }
 
     public function testReplacesTheContainersOfTheServer(): void
@@ -101,7 +125,7 @@ class HostContainersHandlerTest extends KernelTestCase
      *
      * @return array<string, mixed>
      */
-    private function container(string $name, ?string $project, ?string $dir, string $createdAt, int $restartCount = 0, array $imageTags = ['itkdev/php8.5-fpm:alpine'], string $service = 'phpfpm'): array
+    private function container(string $name, ?string $project, ?string $dir, string $createdAt, int $restartCount = 0, array $imageTags = ['itkdev/php8.5-fpm:alpine'], string $service = 'phpfpm', bool $dirExists = true): array
     {
         return [
             'id' => hash('sha256', $name),
@@ -120,9 +144,27 @@ class HostContainersHandlerTest extends KernelTestCase
                 'project' => $project,
                 'service' => $service,
                 'workingDir' => $dir,
+                'workingDirExists' => $dirExists,
+                // The host resolves the symlink in DOCKER_DIR to the dir of the installation.
+                'workingDirRealPath' => $dirExists && null !== $dir ? str_replace('/home/deploy/www/', '/data/www/', $dir) : null,
                 'configFiles' => [$dir.'/docker-compose.yml'],
             ],
         ];
+    }
+
+    /**
+     * A docker result with the phpfpm service. Harvester 2.1.0 adds the project
+     * and the profiles of each service.
+     *
+     * @return array<string, mixed>
+     */
+    private function dockerData(?string $project): array
+    {
+        $service = ['name' => 'phpfpm', 'image' => 'itkdev/php8.5-fpm', 'version' => 'alpine', 'ports' => [], 'source' => 'hub', 'state' => 'running', 'labels' => [], 'networks' => ['app'], 'imageId' => 'sha256:probe', 'repoDigests' => [], 'imageLabels' => []];
+
+        return null === $project
+            ? ['domain' => 'probe.example.com', 'containers' => [$service]]
+            : ['domain' => 'probe.example.com', 'project' => $project, 'containers' => [[...$service, 'profiles' => []]]];
     }
 
     /**

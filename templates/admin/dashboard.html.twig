@@ -242,8 +242,8 @@
         {{ _self.stat_card('Expired service agreements', stats.expiredServiceAgreements, _self.index_url('SecurityContractCrudController'), 'danger',
             'Active agreements past their end date') }}
         {{ _self.stat_card('Containers to clean up', stats.containersWithFindings,
-            _self.index_url('HostContainerCrudController', {filters: {finding: {comparison: '=', value: ['restart_loop', 'leftover', 'orphan', 'no_installation', 'unmanaged']}}}), 'danger',
-            'Leftover, orphaned, unmanaged or in a restart loop') }}
+            _self.index_url('HostContainerCrudController', {filters: {finding: {comparison: '=', value: ['restart_loop', 'ghost', 'leftover', 'orphan', 'no_installation', 'unmanaged']}}}), 'danger',
+            'Ghost, old project, orphan, unmanaged or in a restart loop') }}
     </div>
 
     <h2>Inventory</h2>

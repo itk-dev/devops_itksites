@@ -29,6 +29,7 @@ class HostContainerCrudController extends AbstractCrudController
 {
     public const array FINDING_BADGES = [
         HostContainer::RESTART_LOOP => 'danger',
+        HostContainer::GHOST => 'danger',
         HostContainer::LEFTOVER => 'danger',
         HostContainer::ORPHAN => 'danger',
         HostContainer::NO_INSTALLATION => 'warning',

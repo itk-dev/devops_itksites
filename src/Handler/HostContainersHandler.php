@@ -18,12 +18,16 @@ use Doctrine\ORM\EntityManagerInterface;
  * container its most severe finding:
  *
  *  1. Restart loop: the container restarted RESTART_LOOP times or more.
- *  2. Leftover: another compose project in the same dir has newer containers.
- *  3. Orphan: the latest docker result of the installation does not list the
- *     service of the container.
- *  4. No installation: no installation has the dir of the compose project.
- *  5. Unmanaged: the container has no compose labels.
- *  6. Untagged image: the image has no tag.
+ *  2. Ghost: the dir of the compose project is gone from the host.
+ *  3. Leftover: the dir now runs as another compose project. The latest docker
+ *     result of the installation names the project of the dir. Before harvester
+ *     2.1.0 it does not, and the project with the newest container counts.
+ *  4. Orphan: the latest docker result of the installation does not list the
+ *     service of the container. Only from harvester 2.1.0, whose docker result
+ *     lists the services of all profiles.
+ *  5. No installation: no installation has the dir of the compose project.
+ *  6. Unmanaged: the container has no compose labels.
+ *  7. Untagged image: the image has no tag.
  */
 readonly class HostContainersHandler implements DetectionResultHandlerInterface
 {
@@ -69,24 +73,25 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
         /** @var array<string, array<string, string>> $newest */
         $newest = [];
         foreach ($data->containers as $item) {
-            $dir = $item->compose->workingDir ?? null;
+            $dir = self::dir($item->compose ?? null);
             if (null !== $dir) {
-                $key = self::dirKey((string) $dir);
+                $key = self::dirKey($dir);
                 $project = (string) ($item->compose->project ?? '');
                 $newest[$key][$project] = max($newest[$key][$project] ?? '', (string) ($item->createdAt ?? ''));
             }
         }
 
-        /** @var array<string, ?list<string>> $services the services of each installation, by root dir */
-        $services = [];
+        /** @var array<string, array{project: ?string, services: ?list<string>}> $composeFiles by root dir */
+        $composeFiles = [];
 
         $this->hostContainerRepository->deleteByServer($server);
 
         foreach ($data->containers as $item) {
             $compose = $item->compose ?? null;
-            $dir = isset($compose->workingDir) ? (string) $compose->workingDir : null;
+            $dir = self::dir($compose);
             $project = isset($compose->project) ? (string) $compose->project : null;
             $installation = null !== $dir ? ($installations[self::dirKey($dir)] ?? null) : null;
+            $composeFile = null !== $installation ? $this->composeFile($installation, $composeFiles) : ['project' => null, 'services' => null];
 
             $container = new HostContainer()
                 ->setServer($server)
@@ -102,13 +107,16 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
                 ->setStartedAt(self::date($item->startedAt ?? null))
                 ->setComposeProject($project)
                 ->setComposeService(isset($compose->service) ? (string) $compose->service : null)
-                ->setWorkingDir($dir);
+                ->setWorkingDir(isset($compose->workingDir) ? (string) $compose->workingDir : null);
 
             $container->setFinding(match (true) {
                 $container->getRestartCount() >= self::RESTART_LOOP => HostContainer::RESTART_LOOP,
+                null !== $compose && false === ($compose->workingDirExists ?? true) => HostContainer::GHOST,
                 null === $dir || null === $project => HostContainer::UNMANAGED,
-                max($newest[self::dirKey($dir)]) > $newest[self::dirKey($dir)][$project] => HostContainer::LEFTOVER,
-                null !== $installation && !$this->isService($installation, $container->getComposeService(), $services) => HostContainer::ORPHAN,
+                null !== $composeFile['project']
+                    ? $project !== $composeFile['project']
+                    : max($newest[self::dirKey($dir)]) > $newest[self::dirKey($dir)][$project] => HostContainer::LEFTOVER,
+                null !== $composeFile['services'] && !in_array($container->getComposeService(), $composeFile['services'], true) => HostContainer::ORPHAN,
                 null === $installation => HostContainer::NO_INSTALLATION,
                 [] === $container->getImageTags() => HostContainer::UNTAGGED_IMAGE,
                 default => null,
@@ -125,16 +133,19 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
     }
 
     /**
-     * Whether the compose file of the installation has the service. The latest
-     * docker result of the installation lists one container for each service.
-     * Without a docker result, the services are not known, so it gives true.
+     * The project and the services of the compose file of the installation,
+     * from its latest docker result. Each is null when it is not known: without
+     * a docker result, before harvester 2.1.0, or when compose could not read the
+     * file ("unknown" project, no services).
      *
-     * @param array<string, ?list<string>> $services the services by root dir, filled on demand
+     * @param array<string, array{project: ?string, services: ?list<string>}> $composeFiles by root dir, filled on demand
+     *
+     * @return array{project: ?string, services: ?list<string>}
      */
-    private function isService(Installation $installation, ?string $service, array &$services): bool
+    private function composeFile(Installation $installation, array &$composeFiles): array
     {
         $rootDir = (string) $installation->getRootDir();
-        if (!array_key_exists($rootDir, $services)) {
+        if (!array_key_exists($rootDir, $composeFiles)) {
             $result = $this->detectionResultRepository->findOneBy(
                 ['server' => $installation->getServer(), 'type' => DetectionType::DOCKER, 'rootDir' => $rootDir],
                 ['lastContact' => 'DESC'],
@@ -144,16 +155,32 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
             } catch (\JsonException) {
                 $data = null;
             }
-            $names = array_map(static fn (object $item): string => (string) ($item->name ?? ''), (array) ($data->containers ?? []));
-            $services[$rootDir] = [] === $names ? null : array_values($names);
+
+            $project = is_string($data->project ?? null) && 'unknown' !== $data->project ? $data->project : null;
+            $services = array_values(array_map(static fn (object $item): string => (string) ($item->name ?? ''), (array) ($data->containers ?? [])));
+            $composeFiles[$rootDir] = [
+                'project' => $project,
+                'services' => null === $project || [] === $services ? null : $services,
+            ];
         }
 
-        return null === $services[$rootDir] || in_array($service, $services[$rootDir], true);
+        return $composeFiles[$rootDir];
     }
 
     /**
-     * The part of a dir below "/www/". Docker reports the dir that compose ran
-     * in, which can be a symlink, e.g. /home/deploy/www for /data/www.
+     * The dir of a compose project, with the symlinks resolved when the host
+     * could resolve them.
+     */
+    private static function dir(?object $compose): ?string
+    {
+        $dir = $compose->workingDirRealPath ?? $compose->workingDir ?? null;
+
+        return null === $dir ? null : (string) $dir;
+    }
+
+    /**
+     * The part of a dir below "/www/". The dir of an installation and the dir of
+     * a compose project can differ by a symlink, e.g. /home/deploy/www and /data/www.
      */
     private static function dirKey(string $dir): string
     {

@@ -23,7 +23,12 @@ class HostContainer extends AbstractBaseEntity implements \Stringable
     public const string RESTART_LOOP = 'restart_loop';
 
     /**
-     * An older compose project in a dir where a newer compose project runs.
+     * The dir of the compose project is gone from the host.
+     */
+    public const string GHOST = 'ghost';
+
+    /**
+     * A compose project that the dir ran as before: the dir now runs as another project.
      */
     public const string LEFTOVER = 'leftover';
 
@@ -53,7 +58,8 @@ class HostContainer extends AbstractBaseEntity implements \Stringable
      */
     public const array FINDINGS = [
         'Restart loop' => self::RESTART_LOOP,
-        'Leftover' => self::LEFTOVER,
+        'Ghost' => self::GHOST,
+        'Old project' => self::LEFTOVER,
         'Orphan' => self::ORPHAN,
         'No installation' => self::NO_INSTALLATION,
         'Not compose' => self::UNMANAGED,

@@ -12,6 +12,8 @@ parameters:
                   project: "clean"
                   service: "phpfpm"
                   workingDir: "/data/www/clean_example_com/htdocs"
+                  workingDirExists: true
+                  workingDirRealPath: "/data/www/clean_example_com/htdocs"
             - name: "clean-old-supervisor-1"
               image: "itkdev/supervisor-php8.3:alpine"
               imageTags: []
@@ -22,6 +24,8 @@ parameters:
                   project: "clean-old"
                   service: "supervisor"
                   workingDir: "/data/www/clean_example_com/htdocs"
+                  workingDirExists: true
+                  workingDirRealPath: "/data/www/clean_example_com/htdocs"
             - name: "adhoc-debug"
               image: "alpine:3"
               imageTags: ["alpine:3"]
