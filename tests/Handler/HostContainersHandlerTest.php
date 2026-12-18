@@ -122,7 +122,7 @@ class HostContainersHandlerTest extends KernelTestCase
 
     /**
      * The htdocs of the site links to release 1.4.0, so a container of 1.3.0
-     * is from an old release. Before harvester 2.1.0, the current release is
+     * is from an old release. Before harvester 2.2.0, the current release is
      * not known.
      */
     #[DataProvider('provideOldRelease')]
