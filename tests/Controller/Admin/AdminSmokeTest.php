@@ -64,6 +64,57 @@ class AdminSmokeTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    /**
+     * The detail page of each CRUD controller renders its tabs and panels.
+     */
+    #[DataProvider('crudControllerProvider')]
+    public function testCrudDetailPageLoads(string $controllerClass): void
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $client->loginUser($entityManager->getRepository(User::class)->findOneBy([]));
+
+        $entity = $entityManager->getRepository($controllerClass::getEntityFqcn())->findOneBy([]);
+        $this->assertNotNull($entity, 'The fixtures have no '.$controllerClass::getEntityFqcn());
+
+        $url = static::getContainer()->get(AdminUrlGenerator::class)
+            ->setController($controllerClass)
+            ->setAction(Crud::PAGE_DETAIL)
+            ->setEntityId($entity->getId())
+            ->generateUrl();
+
+        $client->request('GET', $url);
+
+        $this->assertResponseIsSuccessful();
+    }
+
+    /**
+     * The items that need action show on top of the detail page, and the badge of a tab counts them.
+     */
+    public function testServerDetailShowsTheItemsThatNeedAction(): void
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get('doctrine')->getManager();
+        $client->loginUser($entityManager->getRepository(User::class)->findOneBy([]));
+
+        $server = $entityManager->getRepository(Server::class)->findOneBy(['name' => 'web-prod-01.example.com']);
+        $url = static::getContainer()->get(AdminUrlGenerator::class)
+            ->setController(ServerCrudController::class)
+            ->setAction(Crud::PAGE_DETAIL)
+            ->setEntityId($server->getId())
+            ->generateUrl();
+
+        $crawler = $client->request('GET', $url);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.alert-warning', 'Containers that need action');
+        $this->assertSelectorExists('.tab-pane.active .form-fieldset');
+        $this->assertSame(
+            ['Containers'],
+            $crawler->filter('.nav-tabs .tab-nav-item-badge')->each(static fn (Crawler $badge): string => trim($badge->closest('a')->text(null, false), " \n0123456789")),
+        );
+    }
+
     public function testDashboardLoads(): void
     {
         $client = static::createClient();

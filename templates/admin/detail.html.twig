@@ -1,0 +1,11 @@
+{% extends '@EasyAdmin/crud/detail.html.twig' %}
+
+{#
+    The detail page, with the items that need action on top, before the tabs.
+    admin/attention/<entity name>.html.twig sets the items of an entity. An
+    entity without a template has no items.
+#}
+{% block main %}
+    {{ include('admin/attention/' ~ entity.name ~ '.html.twig', {entity: entity.instance}, ignore_missing: true, with_context: false) }}
+    {{ parent() }}
+{% endblock %}

@@ -1,0 +1,3 @@
+{# @var entity \App\Entity\Site #}
+{# The advisories, containers and routes of a site are those of its installation. #}
+{{ include('admin/attention/Installation.html.twig', {entity: entity.installation}, with_context: false) }}

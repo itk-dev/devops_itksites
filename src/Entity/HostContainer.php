@@ -316,6 +316,15 @@ class HostContainer extends AbstractBaseEntity implements \Stringable
         return false === $label ? null : $label;
     }
 
+    /**
+     * True when the finding needs action. An untagged image alone needs no
+     * action: it is normal until the next deploy. HostContainerRepository::countWithFindings() uses the same rule.
+     */
+    public function needsAction(): bool
+    {
+        return null !== $this->finding && self::UNTAGGED_IMAGE !== $this->finding;
+    }
+
     public function setFinding(?string $finding): self
     {
         $this->finding = $finding;

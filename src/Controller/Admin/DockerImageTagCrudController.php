@@ -15,6 +15,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 
 /**
  * @extends AbstractCrudController<DockerImageTag>
@@ -45,10 +46,15 @@ class DockerImageTagCrudController extends AbstractCrudController
     #[\Override]
     public function configureFields(string $pageName): iterable
     {
-        yield AssociationField::new('dockerImage')->setColumns(6);
-        yield AssociationField::new('installations')->setColumns(6);
+        // Two columns of panels. The order of the fields also sets the order of the columns on the index page.
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Tag', 'fa fa-tag');
+        yield AssociationField::new('dockerImage')->setColumns(12);
         yield VersionField::new('tag')->setColumns(6);
-        yield DateTimeField::new('createdAt')->hideOnIndex();
+        yield DateTimeField::new('createdAt')->hideOnIndex()->setColumns(6);
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Installations', 'fa fa-folder');
+        yield AssociationField::new('installations')->setColumns(12)->setLabel(Crud::PAGE_DETAIL === $pageName ? false : null);
     }
 
     #[\Override]

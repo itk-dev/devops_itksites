@@ -15,6 +15,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 
 /**
  * @extends AbstractCrudController<ModuleVersion>
@@ -46,12 +47,22 @@ class ModuleVersionCrudController extends AbstractCrudController
     #[\Override]
     public function configureFields(string $pageName): iterable
     {
+        yield FormField::addTab('Module version', 'fa fa-cubes');
+        // Two columns of panels. The order of the fields also sets the order of the columns on the index page.
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Version', 'fa fa-cubes');
         yield AssociationField::new('module')->setColumns(6);
         yield VersionField::new('version')->setColumns(6);
-        yield AssociationField::new('installations')->setColumns(6);
+        yield AssociationField::new('composerPackageVersion')->onlyOnDetail()->setLabel('Composer package version')->setColumns(12);
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Installations', 'fa fa-folder');
+        yield AssociationField::new('installations')->setColumns(12)->setLabel(Crud::PAGE_DETAIL === $pageName ? false : null);
         yield AdvisoryCountField::new('composerPackageVersion.advisoryCount')->onlyOnIndex()->setLabel('Adv.')->setCssClass('text-center');
-        yield AssociationField::new('composerPackageVersion')->onlyOnDetail()->setLabel('Composer package version');
-        yield AdvisoryCountField::new('advisories')->onlyOnDetail();
+
+        yield FormField::addTab('Advisories', 'fa fa-skull-crossbones')->onlyOnDetail()
+            ->setBadge(static fn (ModuleVersion $moduleVersion): ?int => $moduleVersion->getAdvisories()->count() ?: null, 'danger');
+        yield FormField::addFieldset('Advisories', 'fa fa-skull-crossbones')->onlyOnDetail()->setHelp('The advisories for the Composer package version of the module version.');
+        yield AdvisoryCountField::new('advisories', false)->onlyOnDetail()->setColumns(12);
     }
 
     #[\Override]

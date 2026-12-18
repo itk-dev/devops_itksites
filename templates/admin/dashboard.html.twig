@@ -223,7 +223,7 @@
 
     <h2>Operations</h2>
     {% if stale_servers is not empty %}
-        <twig:ea:Alert variant="warning" icon="fa-triangle-exclamation" title="{{ stale_servers|length }} server(s) without harvester contact for more than 48 hours">
+        <twig:ea:Alert variant="warning" icon="fa fa-triangle-exclamation" title="{{ stale_servers|length }} server(s) without harvester contact for more than 48 hours">
             {% for server in stale_servers %}
                 <a href="{{ ea_url().unsetAll().setController('App\\Controller\\Admin\\ServerCrudController').setAction('detail').setEntityId(server.id) }}">{{ server }}</a>
                 ({{ server.lastContactAt|date('Y-m-d H:i') }}){{ not loop.last ? ',' }}

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- [#206](https://github.com/itk-dev/devops_itksites/pull/206)
+  Show the detail pages in tabs and panels. Each detail page shows the items
+  that need action on top, and the badge of a tab counts them
 - [#205](https://github.com/itk-dev/devops_itksites/pull/205)
   Process the new `containers` result of harvester 2.x. Show the Docker
   containers of each server on a tab of the server page, with a finding:

@@ -1,0 +1,12 @@
+{# @var entity \App\Entity\HostContainer #}
+{% set message = {
+    restart_loop: 'The container restarts again and again. Examine its logs.',
+    ghost: 'The dir of the compose project is gone from the host. Remove the container.',
+    leftover: 'The dir now runs as another compose project. Remove the containers of the old project.',
+    orphan: 'The compose file no longer has this service. Run "docker compose up --remove-orphans".',
+    no_installation: 'The compose project is in a dir that is not an installation.',
+    unmanaged: 'Compose does not manage this container. Make sure that it is necessary.',
+}[entity.finding] ?? null %}
+{% if message %}
+    {{ include('admin/attention/_alerts.html.twig', {(entity.finding in ['no_installation', 'unmanaged'] ? 'warning' : 'danger'): [message]}, with_context: false) }}
+{% endif %}

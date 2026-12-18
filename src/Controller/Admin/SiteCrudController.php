@@ -11,13 +11,13 @@ use App\Admin\Field\DomainField;
 use App\Admin\Field\RootDirField;
 use App\Admin\Field\ServerTypeField;
 use App\Admin\Field\SiteTypeField;
-use App\Admin\Field\TraefikRoutersField;
 use App\Admin\Field\VersionField;
 use App\Entity\Site;
 use App\Form\Type\Admin\HostingProviderFilter;
 use App\Form\Type\Admin\SemverFilter;
 use App\Form\Type\Admin\ServerTypeFilter;
 use App\Trait\ExportCrudControllerTrait;
+use App\Trait\HostingTabsCrudControllerTrait;
 use App\Trait\SemverSortableCrudControllerTrait;
 use Doctrine\ORM\QueryBuilder;
 use EasyCorp\Bundle\EasyAdminBundle\Collection\FieldCollection;
@@ -31,13 +31,15 @@ use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
 use EasyCorp\Bundle\EasyAdminBundle\Dto\SearchDto;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
-use EasyCorp\Bundle\EasyAdminBundle\Field\Field;
+use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 
 /**
  * @extends AbstractCrudController<Site>
  */
 class SiteCrudController extends AbstractCrudController
 {
+    use HostingTabsCrudControllerTrait;
+
     /** @use ExportCrudControllerTrait<Site> */
     use ExportCrudControllerTrait;
     // Aliased so this controller can add its own step after the semver rewrite.
@@ -74,20 +76,32 @@ class SiteCrudController extends AbstractCrudController
     #[\Override]
     public function configureFields(string $pageName): iterable
     {
+        yield FormField::addTab('Site', 'fa fa-bookmark');
+        // Two columns of panels. The order of the fields also sets the order of the columns on the index page.
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Site', 'fa fa-bookmark');
         yield DomainField::new('primaryDomain')->setColumns(12);
-        yield AdvisoryCountField::new('advisoryCount')->setLabel('Adv.')->setSortable(true);
-        yield AssociationField::new('domains')->hideOnIndex();
-        yield TraefikRoutersField::new('traefikRouters', 'Traefik routes')->onlyOnDetail();
-        yield Field::new('hostContainers', 'Containers')->setTemplatePath('EasyAdminBundle/Fields/host_containers.html.twig')->onlyOnDetail();
-        yield SiteTypeField::new('type')->setLabel('Stack');
+        yield AdvisoryCountField::new('advisoryCount')->setLabel('Adv.')->setSortable(true)->onlyOnIndex();
+        yield SiteTypeField::new('type')->setLabel('Stack')->setColumns(6);
+        yield VersionField::new('phpVersion')->setLabel('PHP')->setTemplatePath('EasyAdminBundle/Fields/php_version.html.twig')->setColumns(6);
         yield ConfigFilePathField::new('configFilePath')->setColumns(12)->hideOnIndex();
         yield RootDirField::new('rootDir')->setColumns(12)->hideOnIndex();
-        yield VersionField::new('phpVersion')->setLabel('PHP')->setTemplatePath('EasyAdminBundle/Fields/php_version.html.twig');
-        yield AssociationField::new('installation')->hideOnIndex();
-        yield ServerTypeField::new('server.type')->setLabel('Type')->setSortable(true);
-        yield AssociationField::new('server');
-        yield AssociationField::new('detectionResult')->hideOnIndex();
-        yield DateTimeField::new('createdAt')->hideOnIndex();
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Hosting', 'fa fa-server');
+        yield ServerTypeField::new('server.type')->setLabel('Type')->setSortable(true)->setColumns(6);
+        yield AssociationField::new('server')->setColumns(6);
+        yield AssociationField::new('installation')->hideOnIndex()->setColumns(12);
+        yield AssociationField::new('detectionResult')->hideOnIndex()->setColumns(6);
+        yield DateTimeField::new('createdAt')->hideOnIndex()->setColumns(6);
+        yield FormField::addFieldset('Domains', 'fa fa-link');
+        yield AssociationField::new('domains', false)->hideOnIndex()->setColumns(12);
+
+        yield FormField::addTab('Advisories', 'fa fa-skull-crossbones')->onlyOnDetail()
+            ->setBadge(static fn (Site $site): ?int => $site->getAdvisoryCount() ?: null, 'danger');
+        yield FormField::addFieldset('Advisories', 'fa fa-skull-crossbones')->onlyOnDetail()->setHelp('The advisories for the packages of the installation of the site.');
+        yield AdvisoryCountField::new('advisories', false)->onlyOnDetail()->setColumns(12);
+
+        yield from $this->hostingTabs();
     }
 
     #[\Override]
