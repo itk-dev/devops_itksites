@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.25.0] - 2026-12-18
+
 - [#201](https://github.com/itk-dev/devops_itksites/pull/201)
   Mark PHP versions as unsupported, insecure or outdated on the site list and
   the dashboard. The new `app:php:check-releases` reads the PHP releases from
@@ -564,7 +566,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.0] - 2022-09-15
 
-[Unreleased]: https://github.com/itk-dev/devops_itksites/compare/1.24.0...HEAD
+[Unreleased]: https://github.com/itk-dev/devops_itksites/compare/1.25.0...HEAD
+[1.25.0]: https://github.com/itk-dev/devops_itksites/compare/1.24.0...1.25.0
 [1.24.0]: https://github.com/itk-dev/devops_itksites/compare/1.23.0...1.24.0
 [1.23.0]: https://github.com/itk-dev/devops_itksites/compare/1.22.0...1.23.0
 [1.22.0]: https://github.com/itk-dev/devops_itksites/compare/1.21.0...1.22.0
