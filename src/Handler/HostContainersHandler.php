@@ -96,7 +96,7 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
             $compose = $item->compose ?? null;
             $dir = self::dir($compose);
             $project = isset($compose->project) ? (string) $compose->project : null;
-            $installation = null !== $dir ? ($installations[self::dirKey($dir)] ?? null) : null;
+            $installation = null !== $dir ? self::installationFor($dir, $installations) : null;
             $composeFile = null !== $installation ? $this->composeFile($installation, $composeFiles) : ['project' => null, 'services' => null];
 
             $container = new HostContainer()
@@ -171,6 +171,27 @@ readonly class HostContainersHandler implements DetectionResultHandlerInterface
         }
 
         return $composeFiles[$rootDir];
+    }
+
+    /**
+     * The installation in the dir of a compose project. A site that deploys
+     * releases runs compose in <site>/releases/<version>, and its installation
+     * is <site>/htdocs, a symlink to the current release, or <site>.
+     *
+     * @param array<string, Installation> $installations by dir key
+     */
+    private static function installationFor(string $dir, array $installations): ?Installation
+    {
+        $key = self::dirKey($dir);
+        if (isset($installations[$key])) {
+            return $installations[$key];
+        }
+
+        if (1 === preg_match('#^([^/]+)/releases/[^/]+$#', $key, $matches)) {
+            return $installations[$matches[1].'/htdocs'] ?? $installations[$matches[1]] ?? null;
+        }
+
+        return null;
     }
 
     /**

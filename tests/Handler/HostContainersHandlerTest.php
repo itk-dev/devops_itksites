@@ -101,6 +101,24 @@ class HostContainersHandlerTest extends KernelTestCase
         $this->assertSame(['probe-stg-worker-1' => [null, self::SITE_DIR]], $this->containers());
     }
 
+    /**
+     * A site that deploys releases runs compose in the dir of the release. Its
+     * installation is htdocs, a symlink to the current release.
+     */
+    public function testLinksTheContainersOfAReleaseToTheInstallation(): void
+    {
+        $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
+            $this->container('probe-phpfpm-1', 'probe', '/data/www/probe_example_com/releases/1.4.0', '2026-12-17T15:29:56Z'),
+            // Another dir in the site is not the installation.
+            $this->container('probe-tool-1', 'probe-tool', '/data/www/probe_example_com/tools', '2026-12-17T15:29:56Z'),
+        ]]);
+
+        $this->assertSame([
+            'probe-phpfpm-1' => [null, self::SITE_DIR],
+            'probe-tool-1' => [HostContainer::NO_INSTALLATION, null],
+        ], $this->containers());
+    }
+
     public function testFindsTheProjectsWhoseDirIsGone(): void
     {
         $this->process(DetectionType::CONTAINERS, '/', ['containers' => [
