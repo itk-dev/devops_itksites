@@ -15,6 +15,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\ArrayField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\ChoiceFilter;
@@ -62,21 +63,26 @@ class HostContainerCrudController extends AbstractCrudController
     #[\Override]
     public function configureFields(string $pageName): iterable
     {
-        yield AssociationField::new('server');
-        yield TextMonospaceField::new('name');
-        yield ChoiceField::new('finding')->setChoices(HostContainer::FINDINGS)->renderAsBadges(self::FINDING_BADGES);
-        yield TextField::new('composeProject', 'Project');
-        yield TextField::new('composeService', 'Service')->hideOnIndex();
-        yield AssociationField::new('installation');
-        yield TextMonospaceField::new('workingDir')->hideOnIndex();
-        yield TextMonospaceField::new('image');
-        yield ArrayField::new('imageTags')->hideOnIndex();
-        yield TextField::new('state');
-        yield IntegerField::new('exitCode')->hideOnIndex();
-        yield IntegerField::new('restartCount', 'Restarts');
-        yield DateTimeField::new('containerCreatedAt', 'Created')->setTemplatePath('EasyAdminBundle/Fields/time_ago.html.twig');
-        yield DateTimeField::new('startedAt', 'Started')->setTemplatePath('EasyAdminBundle/Fields/time_ago.html.twig')->hideOnIndex();
-        yield AssociationField::new('detectionResult')->onlyOnDetail();
+        // Two columns of panels. The order of the fields also sets the order of the columns on the index page.
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Container', 'fa fa-box');
+        yield AssociationField::new('server')->setColumns(12);
+        yield TextMonospaceField::new('name')->setColumns(12);
+        yield ChoiceField::new('finding')->setChoices(HostContainer::FINDINGS)->renderAsBadges(self::FINDING_BADGES)->setColumns(12);
+        yield TextField::new('composeProject', 'Project')->setColumns(6);
+        yield TextField::new('composeService', 'Service')->hideOnIndex()->setColumns(6);
+        yield AssociationField::new('installation')->setColumns(12);
+        yield TextMonospaceField::new('workingDir')->hideOnIndex()->setColumns(12);
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Image and state', 'fa fa-heart-pulse');
+        yield TextMonospaceField::new('image')->setColumns(12);
+        yield ArrayField::new('imageTags')->hideOnIndex()->setColumns(12);
+        yield TextField::new('state')->setColumns(4);
+        yield IntegerField::new('exitCode')->hideOnIndex()->setColumns(4);
+        yield IntegerField::new('restartCount', 'Restarts')->setColumns(4);
+        yield DateTimeField::new('containerCreatedAt', 'Created')->setTemplatePath('EasyAdminBundle/Fields/time_ago.html.twig')->setColumns(6);
+        yield DateTimeField::new('startedAt', 'Started')->setTemplatePath('EasyAdminBundle/Fields/time_ago.html.twig')->hideOnIndex()->setColumns(6);
+        yield AssociationField::new('detectionResult')->onlyOnDetail()->setColumns(12);
     }
 
     #[\Override]

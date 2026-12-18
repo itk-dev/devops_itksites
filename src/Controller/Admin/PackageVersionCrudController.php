@@ -17,6 +17,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\UrlField;
 
 /**
@@ -51,16 +52,27 @@ class PackageVersionCrudController extends AbstractCrudController
     #[\Override]
     public function configureFields(string $pageName): iterable
     {
-        yield AssociationField::new('package')->setColumns(6);
+        yield FormField::addTab('Package version', 'fa fa-cubes');
+        // Two columns of panels. The order of the fields also sets the order of the columns on the index page.
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Version', 'fa fa-cubes');
+        yield AssociationField::new('package')->setColumns(12);
         yield VersionField::new('version')->setColumns(6);
         yield VersionField::new('latest')->setColumns(6);
         yield AdvisoryCountField::new('advisoryCount')->onlyOnIndex()->setLabel('Adv.')->setCssClass('text-center');
-        yield UrlField::new('packagistUrl')->setColumns(6)->hideOnIndex();
-        yield AssociationField::new('installations')->setColumns(6);
         yield LatestStatusField::new('latestStatus')->setColumns(6);
-        yield AssociationField::new('advisories')->onlyOnDetail();
-        yield AssociationField::new('moduleVersions')->onlyOnDetail();
-        yield DateTimeField::new('createdAt')->hideOnIndex();
+        yield UrlField::new('packagistUrl')->setColumns(12)->hideOnIndex();
+        yield DateTimeField::new('createdAt')->hideOnIndex()->setColumns(6);
+        yield FormField::addColumn(6);
+        yield FormField::addFieldset('Installations', 'fa fa-folder');
+        yield AssociationField::new('installations')->setColumns(12)->setLabel(Crud::PAGE_DETAIL === $pageName ? false : null);
+        yield FormField::addFieldset('Modules', 'fa fa-puzzle-piece');
+        yield AssociationField::new('moduleVersions', false)->onlyOnDetail()->setColumns(12);
+
+        yield FormField::addTab('Advisories', 'fa fa-skull-crossbones')->onlyOnDetail()
+            ->setBadge(static fn (PackageVersion $packageVersion): ?int => $packageVersion->getAdvisories()->count() ?: null, 'danger');
+        yield FormField::addFieldset('Advisories', 'fa fa-skull-crossbones')->onlyOnDetail()->setHelp('The advisories that affect this version.');
+        yield AdvisoryCountField::new('advisories', false)->onlyOnDetail()->setColumns(12);
     }
 
     #[\Override]
