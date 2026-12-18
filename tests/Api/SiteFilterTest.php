@@ -74,6 +74,9 @@ class SiteFilterTest extends ApiTestCase
         yield 'primary domain contains' => ['primaryDomain=stg', ['stg.shop.example.com']];
         yield 'config file path contains' => ['configFilePath=stg.conf', ['stg.shop.example.com']];
         yield 'php version equals' => ['phpVersion=8.3.0', ['shop.example.com']];
+        yield 'php version equals a prefix' => ['phpVersion=8.1', ['stg.shop.example.com']];
+        yield 'php version lte a prefix' => ['phpVersion[lte]=8.1', ['stg.shop.example.com']];
+        yield 'php version gt a prefix' => ['phpVersion[gt]=8.1', ['shop.example.com']];
         yield 'php version gte' => ['phpVersion[gte]=8.2', ['shop.example.com']];
         yield 'php version lt' => ['phpVersion[lt]=8.2', ['stg.shop.example.com']];
         yield 'php version ne' => ['phpVersion[ne]=8.3', ['stg.shop.example.com']];

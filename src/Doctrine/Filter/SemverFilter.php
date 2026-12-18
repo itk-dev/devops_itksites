@@ -19,7 +19,8 @@ use Doctrine\ORM\QueryBuilder;
  * API Platform filter comparing a version string column by semantic version,
  * the API counterpart of the EasyAdmin App\Form\Type\Admin\SemverFilter.
  *
- * ?phpVersion=8.3 matches exactly, ?phpVersion[gte]=8.1&phpVersion[lt]=8.4
+ * A version is a prefix: ?phpVersion=8.3 matches all of 8.3.*, and
+ * ?phpVersion[lte]=8.3 includes 8.3.37. ?phpVersion[gte]=8.1&phpVersion[lt]=8.4
  * combines operators, and ?phpVersion[between]=8.1..8.3 is inclusive. A value
  * that is not a version matches nothing.
  */
@@ -70,14 +71,14 @@ final readonly class SemverFilter implements FilterInterface, OpenApiParameterFi
                     return;
                 }
 
-                $a = SemverNumeric::toNumeric(trim($bounds[0]));
-                $b = SemverNumeric::toNumeric(trim($bounds[1]));
+                $bounds = array_map(trim(...), $bounds);
+                usort($bounds, static fn (string $a, string $b): int => SemverNumeric::toNumeric($a) <=> SemverNumeric::toNumeric($b));
                 $min = $queryNameGenerator->generateParameterName($parameter->getKey());
                 $max = $queryNameGenerator->generateParameterName($parameter->getKey());
                 $queryBuilder
                     ->andWhere(sprintf('%s BETWEEN :%s AND :%s', $field, $min, $max))
-                    ->setParameter($min, min($a, $b))
-                    ->setParameter($max, max($a, $b));
+                    ->setParameter($min, SemverNumeric::range($bounds[0])[0])
+                    ->setParameter($max, SemverNumeric::range($bounds[1])[1]);
 
                 continue;
             }
@@ -93,10 +94,22 @@ final readonly class SemverFilter implements FilterInterface, OpenApiParameterFi
                 return;
             }
 
+            [$low, $high] = SemverNumeric::range(trim($value));
+            if (in_array($sqlOperator, ['=', '!='], true)) {
+                $min = $queryNameGenerator->generateParameterName($parameter->getKey());
+                $max = $queryNameGenerator->generateParameterName($parameter->getKey());
+                $queryBuilder
+                    ->andWhere(sprintf('%s %sBETWEEN :%s AND :%s', $field, '!=' === $sqlOperator ? 'NOT ' : '', $min, $max))
+                    ->setParameter($min, $low)
+                    ->setParameter($max, $high);
+
+                continue;
+            }
+
             $name = $queryNameGenerator->generateParameterName($parameter->getKey());
             $queryBuilder
                 ->andWhere(sprintf('%s %s :%s', $field, $sqlOperator, $name))
-                ->setParameter($name, SemverNumeric::toNumeric(trim($value)));
+                ->setParameter($name, in_array($sqlOperator, ['>', '<='], true) ? $high : $low);
         }
     }
 
@@ -108,7 +121,7 @@ final readonly class SemverFilter implements FilterInterface, OpenApiParameterFi
     {
         $key = $parameter->getKey();
         $descriptions = [
-            $key => '%s equal to, e.g. 8.3',
+            $key => '%s equal to, e.g. 8.3 for all of 8.3.*',
             $key.'[gt]' => '%s greater than',
             $key.'[gte]' => '%s greater than or equal to',
             $key.'[lt]' => '%s less than',

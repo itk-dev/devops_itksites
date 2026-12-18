@@ -228,7 +228,7 @@ paths:
         -
           name: phpVersion
           in: query
-          description: 'PHP version equal to, e.g. 8.3'
+          description: 'PHP version equal to, e.g. 8.3 for all of 8.3.*'
           required: false
           deprecated: false
           schema:
