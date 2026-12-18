@@ -30,6 +30,7 @@ class ApiAccessControlTest extends ApiTestCase
      * 5.0 the default becomes false; setting it explicitly keeps the fixtures
      * reachable and keeps the suite free of the 4.x deprecation.
      */
+    #[\Override]
     protected static ?bool $alwaysBootKernel = true;
 
     private function entityManager(): EntityManagerInterface
