@@ -21,7 +21,7 @@ use Doctrine\ORM\EntityManagerInterface;
  *  2. Ghost: the dir of the compose project is gone from the host.
  *  3. Old release: the container runs from <site>/releases/<version>, and the
  *     latest docker result of the installation shows that its htdocs links to
- *     another release. Only from harvester 2.1.0, which sends rootDirRealPath.
+ *     another release. Only from harvester 2.2.0, which sends rootDirRealPath.
  *  4. Leftover: the dir now runs as another compose project. The latest docker
  *     result of the installation names the project of the dir. Before harvester
  *     2.1.0 it does not, and the project with the newest container counts.
